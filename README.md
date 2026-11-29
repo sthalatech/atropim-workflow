@@ -62,7 +62,7 @@ Set a value when a transition happens:
 }
 ```
 
-The `$date` example assumes a field named `date`; use any source field available on the entity. Prefix a field with `@` to read its previous persisted value. Rules can be combined with `all` for compound conditions. Empty objects and empty conditions are treated as `true`.
+The `$date` example assumes a field named `date`; use any source field available on the entity. Prefix a field with `@` to read its previous persisted value; transition conditions use this form automatically. Rules can be combined with `all` for compound conditions. Empty objects and empty conditions are treated as `true`.
 
 ## Design
 

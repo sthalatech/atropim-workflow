@@ -15,7 +15,7 @@ final class RuleEngineTest extends TestCase
         $values = ['stage' => 'handedOver'];
         $engine = new RuleEngine(
             function (string $field) use ($values): mixed {
-                return $field === 'stageWas' ? 'idea' : ($values[$field] ?? null);
+                return $field === '@stage' ? 'idea' : ($values[$field] ?? null);
             },
             fn (): mixed => null,
             fn (): bool => true
@@ -31,7 +31,7 @@ final class RuleEngineTest extends TestCase
     public function testArrayTransitionMatches(): void
     {
         $engine = new RuleEngine(
-            fn (string $field): mixed => $field === 'stageWas' ? 'idea' : 'shortlisted',
+            fn (string $field): mixed => $field === '@stage' ? 'idea' : 'shortlisted',
             fn (): mixed => null,
             fn (): bool => true
         );

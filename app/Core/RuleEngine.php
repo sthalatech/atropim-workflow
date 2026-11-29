@@ -135,7 +135,7 @@ final class RuleEngine
             'isNotEmpty' => $actual !== null && $actual !== '' && $actual !== [],
             'changed' => ($this->changed)($field),
             'transition' => ($this->changed)($field)
-                && $this->matchesEndpoint(($this->get)($field . 'Was'), $expected['from'] ?? null)
+                && $this->matchesEndpoint(($this->get)('@' . $field), $expected['from'] ?? null)
                 && $this->matchesEndpoint($actual, $expected['to'] ?? null),
             default => false,
         };
