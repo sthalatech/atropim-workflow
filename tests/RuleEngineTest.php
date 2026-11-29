@@ -96,6 +96,21 @@ final class RuleEngineTest extends TestCase
         self::assertTrue(true);
     }
 
+    public function testMalformedConditionGroupIsRejected(): void
+    {
+        $engine = new RuleEngine(
+            fn (): mixed => null,
+            fn (): mixed => null,
+            fn (): bool => false
+        );
+
+        $this->expectException(BadRequest::class);
+        $engine->apply('beforeSave', [[
+            'event' => 'beforeSave',
+            'conditionJson' => ['all' => 'invalid'],
+        ]]);
+    }
+
     public function testInvalidConditionFieldFailsClearly(): void
     {
         $engine = new RuleEngine(

@@ -66,15 +66,19 @@ final class RuleEngine
         }
 
         foreach (['all', 'any'] as $group) {
-            if (isset($condition[$group])) {
-                foreach ($this->array($condition[$group]) as $item) {
+            if (array_key_exists($group, $condition)) {
+                $items = $condition[$group];
+                if (!is_array($items) || !array_is_list($items)) {
+                    throw new BadRequest("Workflow '{$group}' must be a list of conditions.");
+                }
+                foreach ($items as $item) {
                     $this->validate($this->array($item));
                 }
                 return;
             }
         }
 
-        if (isset($condition['not'])) {
+        if (array_key_exists('not', $condition)) {
             $this->validate($this->array($condition['not']));
             return;
         }
