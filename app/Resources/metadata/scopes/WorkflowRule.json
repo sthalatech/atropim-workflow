@@ -1,0 +1,16 @@
+{
+  "entity": true,
+  "layouts": true,
+  "tab": true,
+  "acl": true,
+  "customizable": false,
+  "importable": false,
+  "notifications": false,
+  "streamDisabled": true,
+  "type": "Base",
+  "module": "Workflow",
+  "object": true,
+  "hasOwner": false,
+  "hasAssignedUser": false,
+  "hasTeam": false
+}

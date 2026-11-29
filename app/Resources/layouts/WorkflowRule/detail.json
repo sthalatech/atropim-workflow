@@ -1,0 +1,20 @@
+[
+  {
+    "label": "Rule",
+    "style": "default",
+    "rows": [
+      [{"name": "name"}, {"name": "isActive"}],
+      [{"name": "entityType"}, {"name": "event"}],
+      [{"name": "description"}, false]
+    ]
+  },
+  {
+    "label": "Logic",
+    "style": "default",
+    "rows": [
+      [{"name": "when"}, false],
+      [{"name": "guards"}, false],
+      [{"name": "changes"}, false]
+    ]
+  }
+]

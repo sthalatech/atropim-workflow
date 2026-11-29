@@ -1,0 +1,40 @@
+{
+    "name": "sthalatech/atropim-workflow",
+    "description": "Generic declarative workflow rules for AtroCore and AtroPIM.",
+    "type": "library",
+    "license": "GPL-3.0-only",
+    "homepage": "https://github.com/sthalatech/atropim-workflow",
+    "minimum-stability": "stable",
+    "require": {
+        "php": ">=8.4",
+        "atrocore/core": ">=2.3.6"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/atrocore/atrocore"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Workflow\\": "app/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Workflow\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "atroId": "Workflow",
+        "name": {
+            "default": "Workflow Rules"
+        },
+        "description": {
+            "default": "Entity-agnostic declarative workflow transitions, guards and actions."
+        }
+    }
+}

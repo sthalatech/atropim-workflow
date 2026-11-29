@@ -1,0 +1,7 @@
+[
+  {"name": "name"},
+  {"name": "entityType"},
+  {"name": "event"},
+  {"name": "isActive"},
+  {"name": "sortOrder"}
+]
