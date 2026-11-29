@@ -37,8 +37,7 @@ class V1Dot0Dot0 extends Base
         $table->addColumn('description', 'text', ['notnull' => false, 'default' => null]);
         $table->addColumn('is_active', 'boolean', ['notnull' => false, 'default' => false]);
         $table->addColumn('entity_type', 'string', ['length' => 255, 'notnull' => false, 'default' => null]);
-        $table->addColumn('event', 'string', ['length' => 32, 'notnull' => false, 'default' => null]);
-        $table->addColumn('when', 'text', ['notnull' => false, 'default' => null]);
+        $table->addColumn('condition_json', 'text', ['notnull' => false, 'default' => null]);
         $table->addColumn('guards', 'text', ['notnull' => false, 'default' => null]);
         $table->addColumn('changes', 'text', ['notnull' => false, 'default' => null]);
         $table->addColumn('sort_order', 'integer', ['notnull' => false, 'default' => null]);

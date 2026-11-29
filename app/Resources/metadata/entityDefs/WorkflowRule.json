@@ -4,13 +4,7 @@
     "description": {"type": "text"},
     "isActive": {"type": "bool", "default": true},
     "entityType": {"type": "varchar", "required": true, "trim": true},
-    "event": {
-      "type": "enum",
-      "required": true,
-      "default": "beforeSave",
-      "options": ["beforeSave", "afterSave"]
-    },
-    "when": {"type": "jsonObject", "required": true},
+    "conditionJson": {"type": "jsonObject", "required": true},
     "guards": {"type": "jsonObject"},
     "changes": {"type": "jsonObject"},
     "sortOrder": {"type": "int", "default": 0},

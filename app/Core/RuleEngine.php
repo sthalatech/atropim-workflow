@@ -8,6 +8,10 @@ use Atro\Core\Exceptions\BadRequest;
 
 final class RuleEngine
 {
+    public const OPERATORS = [
+        'equals', 'notEquals', 'in', 'notIn', 'isEmpty', 'isNotEmpty', 'changed', 'transition',
+    ];
+
     /**
      * @param callable(string): mixed $get
      * @param callable(string, mixed): mixed $set
@@ -22,20 +26,66 @@ final class RuleEngine
 
     public function apply(string $event, array $rules): void
     {
+        if ($event !== 'beforeSave') {
+            return;
+        }
+
         foreach ($rules as $rule) {
-            if (($rule['event'] ?? 'beforeSave') !== $event || !$this->matches($rule['when'] ?? [])) {
+            $rule = $this->array($rule);
+            if (($rule['event'] ?? 'beforeSave') !== 'beforeSave') {
                 continue;
             }
 
-            foreach ($rule['guards'] ?? [] as $message => $condition) {
+            $when = $this->array($rule['conditionJson'] ?? []);
+            $this->validate($when);
+            if (!$this->matches($when)) {
+                continue;
+            }
+
+            foreach ($this->array($rule['guards'] ?? []) as $message => $condition) {
+                $condition = $this->array($condition);
+                $this->validate($condition);
                 if ($this->matches($condition)) {
-                    throw new BadRequest($message);
+                    throw new BadRequest((string) $message);
                 }
             }
 
-            foreach ($rule['changes'] ?? [] as $field => $value) {
+            foreach ($this->array($rule['changes'] ?? []) as $field => $value) {
+                if (!is_string($field) || $field === '') {
+                    throw new BadRequest('Workflow change field must be a non-empty string.');
+                }
                 ($this->set)($field, $this->value($value));
             }
+        }
+    }
+
+    private function validate(array $condition): void
+    {
+        if ($condition === []) {
+            return;
+        }
+
+        foreach (['all', 'any'] as $group) {
+            if (isset($condition[$group])) {
+                foreach ($this->array($condition[$group]) as $item) {
+                    $this->validate($this->array($item));
+                }
+                return;
+            }
+        }
+
+        if (isset($condition['not'])) {
+            $this->validate($this->array($condition['not']));
+            return;
+        }
+
+        if (!is_string($condition['field'] ?? null) || ($condition['field'] ?? '') === '') {
+            throw new BadRequest('Workflow condition field must be a non-empty string.');
+        }
+
+        $operator = $condition['op'] ?? 'equals';
+        if (!is_string($operator) || !in_array($operator, self::OPERATORS, true)) {
+            throw new BadRequest("Unsupported workflow operator: {$operator}");
         }
     }
 
@@ -46,8 +96,8 @@ final class RuleEngine
         }
 
         if (isset($condition['all'])) {
-            foreach ($condition['all'] as $item) {
-                if (!$this->matches($item)) {
+            foreach ($this->array($condition['all']) as $item) {
+                if (!$this->matches($this->array($item))) {
                     return false;
                 }
             }
@@ -55,8 +105,8 @@ final class RuleEngine
         }
 
         if (isset($condition['any'])) {
-            foreach ($condition['any'] as $item) {
-                if ($this->matches($item)) {
+            foreach ($this->array($condition['any']) as $item) {
+                if ($this->matches($this->array($item))) {
                     return true;
                 }
             }
@@ -64,10 +114,10 @@ final class RuleEngine
         }
 
         if (isset($condition['not'])) {
-            return !$this->matches($condition['not']);
+            return !$this->matches($this->array($condition['not']));
         }
 
-        $field = $condition['field'] ?? null;
+        $field = (string) ($condition['field'] ?? '');
         $operator = $condition['op'] ?? 'equals';
         $expected = $this->value($condition['value'] ?? null);
         $actual = ($this->get)($field);
@@ -85,14 +135,29 @@ final class RuleEngine
             'isNotEmpty' => $actual !== null && $actual !== '' && $actual !== [],
             'changed' => ($this->changed)($field),
             'transition' => ($this->changed)($field)
-                && (is_array($expected) ? in_array(($this->get)($field . 'Was'), $expected['from'] ?? [], true) : true)
-                && (is_array($expected) ? in_array($actual, $expected['to'] ?? [], true) : true),
-            default => throw new BadRequest("Unsupported workflow operator: {$operator}"),
+                && $this->matchesEndpoint(($this->get)($field . 'Was'), $expected['from'] ?? null)
+                && $this->matchesEndpoint($actual, $expected['to'] ?? null),
+            default => false,
         };
+    }
+
+    private function matchesEndpoint(mixed $actual, mixed $expected): bool
+    {
+        if ($expected === null) {
+            return true;
+        }
+
+        return is_array($expected)
+            ? in_array($actual, $expected, true)
+            : $actual === $expected;
     }
 
     private function value(mixed $value): mixed
     {
+        if ($value instanceof \stdClass) {
+            $value = (array) $value;
+        }
+
         if (is_string($value) && str_starts_with($value, '$')) {
             return ($this->get)(substr($value, 1));
         }
@@ -106,5 +171,14 @@ final class RuleEngine
         }
 
         return $value;
+    }
+
+    private function array(mixed $value): array
+    {
+        if ($value instanceof \stdClass) {
+            return (array) $value;
+        }
+
+        return is_array($value) ? $value : [];
     }
 }

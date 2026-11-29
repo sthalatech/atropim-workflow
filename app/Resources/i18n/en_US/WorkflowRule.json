@@ -4,14 +4,9 @@
     "description": "Description",
     "isActive": "Active",
     "entityType": "Entity Type",
-    "event": "Event",
-    "when": "When",
+    "conditionJson": "When",
     "guards": "Guards",
     "changes": "Changes",
     "sortOrder": "Sort Order"
-  },
-  "options": {
-    "beforeSave": "Before Save",
-    "afterSave": "After Save"
   }
 }

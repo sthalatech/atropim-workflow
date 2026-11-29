@@ -4,7 +4,7 @@
     "style": "default",
     "rows": [
       [{"name": "name"}, {"name": "isActive"}],
-      [{"name": "entityType"}, {"name": "event"}],
+      [{"name": "entityType"}, false],
       [{"name": "description"}, false]
     ]
   },
@@ -12,7 +12,7 @@
     "label": "Logic",
     "style": "default",
     "rows": [
-      [{"name": "when"}, false],
+      [{"name": "conditionJson"}, false],
       [{"name": "guards"}, false],
       [{"name": "changes"}, false]
     ]
