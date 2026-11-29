@@ -54,7 +54,7 @@ class Entity extends AbstractListener
     private function loadRules(string $entityType): array
     {
         $rules = $this->getEntityManager()->getRepository('WorkflowRule')
-            ->where(['isActive' => true, 'entityType' => $entityType, 'event' => 'beforeSave'])
+            ->where(['isActive' => true, 'entityType' => $entityType])
             ->order('sortOrder', 'ASC')
             ->find();
 
