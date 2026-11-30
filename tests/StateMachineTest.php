@@ -90,6 +90,15 @@ final class StateMachineTest extends TestCase
         self::assertNull($values['resume']);
     }
 
+    public function testOnHoldCannotSkipToAnotherActiveStage(): void
+    {
+        $values = ['stage' => 'launchApproved', 'resume' => 'shortlisted'];
+        $definition = $this->definition([]);
+        $definition['resumeStageField'] = 'resume';
+        $this->expectException(BadRequest::class);
+        $this->machine($values, 'onHold')->apply([$definition]);
+    }
+
     /** @param array<string, mixed> $values */
     private function machine(array &$values, mixed $previousStage): StateMachine
     {

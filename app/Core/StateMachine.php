@@ -40,12 +40,13 @@ final class StateMachine
                 continue;
             }
 
-            if ($from === 'onHold' && $resumeField !== null) {
+            if ($from === 'onHold' && $resumeField !== null && $to !== 'dropped') {
                 $resumeStage = ($this->get)($resumeField);
-                if ($resumeStage !== null && $resumeStage !== '' && $to === $resumeStage) {
-                    ($this->set)($resumeField, null);
-                    continue;
+                if ($resumeStage === null || $resumeStage === '' || $to !== $resumeStage) {
+                    throw new BadRequest('A held product can only return to its saved pre-hold stage or be dropped.');
                 }
+                ($this->set)($resumeField, null);
+                continue;
             }
 
             $transitions = $definition['transitions'];
