@@ -1,0 +1,13 @@
+{
+  "tools": {
+    "itemList": [
+      "__APPEND__",
+      {
+        "url": "#WorkflowRule",
+        "label": "workflowRule",
+        "description": "workflowRule",
+        "icon": "ph ph-git-branch"
+      }
+    ]
+  }
+}

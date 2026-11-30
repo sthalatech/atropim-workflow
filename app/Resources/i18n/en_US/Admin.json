@@ -1,0 +1,8 @@
+{
+  "labels": {
+    "workflowRule": "Workflow Rules"
+  },
+  "descriptions": {
+    "workflowRule": "Configure declarative validation and field changes."
+  }
+}
