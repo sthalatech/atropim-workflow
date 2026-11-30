@@ -146,13 +146,13 @@ class V1Dot1Dot0 extends Base
         }
 
         $paths = [
-            ['idea', 'shortlisted', ['npdYear', 'npdPriority', 'npdOwner', 'npdBrandFitNote', 'npdTargetChannel'], 'Complete the business case before shortlisting.'],
+            ['idea', 'shortlisted', ['npdYear', 'npdPriority', 'npdOwnerId', 'npdBrandFitNote', 'npdTargetChannel'], 'Complete the business case before shortlisting.'],
             ['shortlisted', 'inDevelopment', [], ''],
             ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdMoq', 'npdLeadTimeDays'], 'Complete commercial specifications before freezing specs.'],
             ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdPlannedLaunchDate', 'npdAnnualProjection'], 'Complete launch details before approval.'],
             ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdHandoverDate', 'npdOdooItemCreated'], 'Complete handover fields before handing over.'],
             ['handedOver', 'postLaunchReview', [], ''],
-            ['postLaunchReview', 'dropped', ['npdReviewDecision', 'npdReviewer'], 'Record the post-launch review decision.'],
+            ['postLaunchReview', 'dropped', ['npdReviewDecision', 'npdReviewerId'], 'Record the post-launch review decision.'],
             ['idea', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
             ['shortlisted', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
             ['inDevelopment', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],

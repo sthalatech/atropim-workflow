@@ -33,10 +33,10 @@ class V1Dot1Dot7 extends Base
         }
 
         $paths = [
-            ['idea', 'shortlisted', ['npdYear', 'npdOwner', 'npdTargetMrp', 'npdTargetCost', 'npdRevenueEstimate'], 'Complete the business case before shortlisting.'],
+            ['idea', 'shortlisted', ['npdYear', 'npdOwnerId', 'npdTargetMrp', 'npdTargetCost', 'npdRevenueEstimate'], 'Complete the business case before shortlisting.'],
             ['shortlisted', 'inDevelopment', [], ''],
-            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdFinalMargin', 'npdMoq', 'npdLeadTimeDays', 'npdApprovedBy', 'npdApprovedAt'], 'Freeze specifications, costing and category-head approval before setting Specs frozen.'],
-            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdFirstBuyQuantity', 'npdAnnualProjection', 'npdApprovedBy', 'npdApprovedAt'], 'Complete the signed launch template and Business GC approval before Launch approved.'],
+            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdFinalMargin', 'npdMoq', 'npdLeadTimeDays', 'npdApprovedById', 'npdApprovedAt'], 'Freeze specifications, costing and category-head approval before setting Specs frozen.'],
+            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdFirstBuyQuantity', 'npdAnnualProjection', 'npdApprovedById', 'npdApprovedAt'], 'Complete the signed launch template and Business GC approval before Launch approved.'],
             ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdOdooItemCreated', 'npdHandoverDate'], 'Complete procurement and inventory handover fields.'],
             ['handedOver', 'postLaunchReview', [], ''],
         ];
@@ -46,7 +46,7 @@ class V1Dot1Dot7 extends Base
             $paths[] = [$from, 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
         }
         $paths[] = ['onHold', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
-        $paths[] = ['postLaunchReview', 'postLaunchReview', ['npdActualSales', 'npdActualMargin', 'npdReturns', 'npdReviewDecision', 'npdReviewer'], 'Record actuals, returns, review decision and reviewer.'];
+        $paths[] = ['postLaunchReview', 'postLaunchReview', ['npdActualSales', 'npdActualMargin', 'npdReturns', 'npdReviewDecision', 'npdReviewerId'], 'Record actuals, returns, review decision and reviewer.'];
 
         $sort = 0;
         foreach ($paths as [$from, $to, $required, $message]) {
