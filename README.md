@@ -35,7 +35,16 @@ Migration `V1.1.0` seeds `NPD Product Flow` for `Product.npdStage`:
 
 `idea → shortlisted → inDevelopment → specsFrozen → launchApproved → handedOver → postLaunchReview`
 
-It also seeds on-hold and dropped paths. Gates require the business case, commercial specs, launch details, handover fields, and review decision at their respective transitions. The seed is data and can be edited in the UI.
+It also seeds `onHold` and `dropped` paths from every active stage, each requiring `npdReason`. Stage gates follow the source document:
+
+- Shortlisted: NPD year, owner, target MRP/cost, Year-1 revenue estimate.
+- Specs frozen: final cost, MRP, margin, MOQ, lead time, approval.
+- Launch approved: description, claims, first buy quantity, annual projection, approval.
+- Handed over: SKU, barcode, Odoo item created, handover date.
+- Post-launch review: actual sales/margin, returns, decision, reviewer.
+- On hold / Dropped: reason.
+
+Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in the NPD fields module. The seed is data and can be edited in the UI.
 
 ## Design
 
