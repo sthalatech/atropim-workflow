@@ -31,7 +31,8 @@ class Entity extends AbstractListener
 
         if (in_array($entityType, self::DEFINITION_SCOPES, true)) {
             $this->definitions = [];
-            if ($entityType === 'WorkflowStage' || ($entityType === 'Workflow' && !$entity->isNew())) {
+            if ($entityType === 'WorkflowStage' || ($entityType === 'Workflow' && !$entity->isNew())
+                || ($entityType === 'WorkflowTransition' && (string) $entity->getFetched('workflowId') !== (string) $entity->get('workflowId'))) {
                 $this->getContainer()->get('memoryStorage')->set(self::PENDING_SYNC_KEY, ['all' => true]);
             } else {
                 $this->queueWorkflowSync($entityType, $entity);
@@ -131,6 +132,14 @@ class Entity extends AbstractListener
         }
         if ($refreshAll) {
             $actions->refreshAll();
+        }
+    }
+
+    public function beforeRemove(Event $event): void
+    {
+        $entity = $event->getArgument('entity');
+        if ($entity->getEntityType() === 'Action') {
+            (new TransitionAction($this->getContainer()))->beforeRemove($event);
         }
     }
 

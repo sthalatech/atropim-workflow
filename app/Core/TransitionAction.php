@@ -33,9 +33,32 @@ final class TransitionAction
     {
         /** @var Entity $entity */
         $entity = $event->getArgument('entity');
-        if ($entity->getEntityType() === 'Action' && (string) $entity->get('type') === self::TYPE) {
+        if ($entity->getEntityType() !== 'Action') {
+            return;
+        }
+        if ((string) $entity->get('type') === self::TYPE || self::isGeneratedAction($entity, true)) {
             throw new BadRequest('Reserved action type.');
         }
+    }
+
+    public function beforeRemove(Event $event): void
+    {
+        /** @var Entity $entity */
+        $entity = $event->getArgument('entity');
+        if ($entity->getEntityType() === 'Action' && self::isGeneratedAction($entity, true)) {
+            throw new BadRequest('Reserved action type.');
+        }
+    }
+
+    private static function isGeneratedAction(Entity $entity, bool $includeFetched): bool
+    {
+        if ((string) $entity->get('type') === self::TYPE) {
+            return true;
+        }
+        if (!$includeFetched) {
+            return false;
+        }
+        return (string) $entity->getFetched('type') === self::TYPE;
     }
 
     /**
