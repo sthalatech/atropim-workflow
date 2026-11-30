@@ -64,7 +64,6 @@ class V1Dot1Dot0 extends Base
     {
         $table->addColumn('entity_type', 'string', ['length' => 255, 'notnull' => false, 'default' => null]);
         $table->addColumn('stage_field', 'string', ['length' => 255, 'notnull' => false, 'default' => null]);
-        $table->addColumn('resume_stage_field', 'string', ['length' => 255, 'notnull' => false, 'default' => null]);
         $table->addColumn('is_active', 'boolean', ['notnull' => false, 'default' => true]);
         $table->addColumn('sort_order', 'integer', ['notnull' => false, 'default' => 0]);
         $table->addIndex(['deleted', 'entity_type', 'is_active'], 'IDX_WORKFLOW_ENTITY');
@@ -116,7 +115,6 @@ class V1Dot1Dot0 extends Base
             'description' => 'Standard NPD stage flow for Product.',
             'entity_type' => 'Product',
             'stage_field' => 'npdStage',
-            'resume_stage_field' => 'npdStageBeforeHold',
             'is_active' => true,
             'sort_order' => 0,
         ]);
@@ -148,20 +146,28 @@ class V1Dot1Dot0 extends Base
         }
 
         $paths = [
-            ['idea', 'shortlisted', ['npdYear', 'npdOwner', 'npdTargetMrp', 'npdTargetCost', 'npdRevenueEstimate'], 'Complete the business case before shortlisting.'],
+            ['idea', 'shortlisted', ['npdYear', 'npdPriority', 'npdOwner', 'npdBrandFitNote', 'npdTargetChannel'], 'Complete the business case before shortlisting.'],
             ['shortlisted', 'inDevelopment', [], ''],
-            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdFinalMargin', 'npdMoq', 'npdLeadTimeDays', 'npdApprovedBy', 'npdApprovedAt'], 'Freeze specifications, costing and category-head approval before setting Specs frozen.'],
-            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdFirstBuyQuantity', 'npdAnnualProjection', 'npdApprovedBy', 'npdApprovedAt'], 'Complete the signed launch template and Business GC approval before Launch approved.'],
-            ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdOdooItemCreated', 'npdHandoverDate'], 'Complete procurement and inventory handover fields.'],
+            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdMoq', 'npdLeadTimeDays'], 'Complete commercial specifications before freezing specs.'],
+            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdPlannedLaunchDate', 'npdAnnualProjection'], 'Complete launch details before approval.'],
+            ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdHandoverDate', 'npdOdooItemCreated'], 'Complete handover fields before handing over.'],
             ['handedOver', 'postLaunchReview', [], ''],
+            ['postLaunchReview', 'dropped', ['npdReviewDecision', 'npdReviewer'], 'Record the post-launch review decision.'],
+            ['idea', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['shortlisted', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['inDevelopment', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['specsFrozen', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['launchApproved', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['onHold', 'shortlisted', [], ''],
+            ['onHold', 'inDevelopment', [], ''],
+            ['onHold', 'specsFrozen', [], ''],
+            ['onHold', 'launchApproved', [], ''],
+            ['shortlisted', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
+            ['inDevelopment', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
+            ['specsFrozen', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
+            ['launchApproved', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
+            ['onHold', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
         ];
-
-        foreach (['idea', 'shortlisted', 'inDevelopment', 'specsFrozen', 'launchApproved', 'handedOver', 'postLaunchReview'] as $from) {
-            $paths[] = [$from, 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'];
-            $paths[] = [$from, 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
-        }
-        $paths[] = ['onHold', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
-        $paths[] = ['postLaunchReview', 'postLaunchReview', ['npdActualSales', 'npdActualMargin', 'npdReturns', 'npdReviewDecision', 'npdReviewer'], 'Record actuals, returns, review decision and reviewer.'];
 
         $sort = 0;
         foreach ($paths as [$from, $to, $required, $message]) {
