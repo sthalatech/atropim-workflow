@@ -1,0 +1,24 @@
+{
+  "fields": {
+    "name": {"type": "varchar", "required": true, "trim": true},
+    "workflow": {"type": "link", "required": true},
+    "fromStage": {"type": "link", "required": true},
+    "toStage": {"type": "link", "required": true},
+    "isActive": {"type": "bool", "default": true},
+    "sortOrder": {"type": "int", "default": 0},
+    "rules": {"type": "linkMultiple", "layoutDetailDisabled": true, "noLoad": true},
+    "createdAt": {"type": "datetime", "readOnly": true},
+    "modifiedAt": {"type": "datetime", "readOnly": true},
+    "createdBy": {"type": "link", "readOnly": true, "view": "views/fields/user"},
+    "modifiedBy": {"type": "link", "readOnly": true, "view": "views/fields/user"}
+  },
+  "links": {
+    "workflow": {"type": "belongsTo", "entity": "Workflow", "foreign": "transitions"},
+    "fromStage": {"type": "belongsTo", "entity": "WorkflowStage"},
+    "toStage": {"type": "belongsTo", "entity": "WorkflowStage"},
+    "rules": {"type": "hasMany", "entity": "WorkflowTransitionRule", "foreign": "transition"},
+    "createdBy": {"type": "belongsTo", "entity": "User"},
+    "modifiedBy": {"type": "belongsTo", "entity": "User"}
+  },
+  "collection": {"sortBy": "sortOrder", "asc": true}
+}

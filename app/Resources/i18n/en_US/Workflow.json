@@ -1,0 +1,12 @@
+{
+  "fields": {
+    "name": "Name",
+    "description": "Description",
+    "entityType": "Entity Type",
+    "stageField": "Stage Field",
+    "isActive": "Active",
+    "sortOrder": "Sort Order",
+    "stages": "Stages",
+    "transitions": "Transitions"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "fields": {
+    "name": "Name",
+    "code": "Code",
+    "workflow": "Workflow",
+    "sortOrder": "Sort Order",
+    "isInitial": "Initial",
+    "isFinal": "Final"
+  }
+}

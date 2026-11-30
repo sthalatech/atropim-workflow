@@ -1,8 +1,14 @@
 {
   "scopeNames": {
-    "WorkflowRule": "Workflow Rule"
+    "Workflow": "Workflow",
+    "WorkflowStage": "Workflow Stage",
+    "WorkflowTransition": "Workflow Transition",
+    "WorkflowTransitionRule": "Transition Rule"
   },
   "scopeNamesPlural": {
-    "WorkflowRule": "Workflow Rules"
+    "Workflow": "Workflows",
+    "WorkflowStage": "Workflow Stages",
+    "WorkflowTransition": "Workflow Transitions",
+    "WorkflowTransitionRule": "Transition Rules"
   }
 }

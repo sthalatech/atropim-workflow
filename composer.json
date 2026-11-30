@@ -1,6 +1,6 @@
 {
     "name": "sthalatech/atropim-workflow",
-    "description": "Generic declarative workflow rules for AtroCore and AtroPIM.",
+    "description": "Generic state-machine workflows for AtroCore and AtroPIM.",
     "type": "library",
     "license": "GPL-3.0-only",
     "homepage": "https://github.com/sthalatech/atropim-workflow",
@@ -31,10 +31,10 @@
     "extra": {
         "atroId": "Workflow",
         "name": {
-            "default": "Workflow Rules"
+            "default": "Workflows"
         },
         "description": {
-            "default": "Entity-agnostic declarative workflow transitions, guards and actions."
+            "default": "Entity-agnostic workflow stages, transitions, guards and actions."
         }
     }
 }

@@ -2,12 +2,10 @@
   "tools": {
     "itemList": [
       "__APPEND__",
-      {
-        "url": "#WorkflowRule",
-        "label": "workflowRule",
-        "description": "workflowRule",
-        "icon": "ph ph-git-branch"
-      }
+      {"url": "#Workflow", "label": "workflow", "description": "workflow", "icon": "ph ph-git-branch"},
+      {"url": "#WorkflowStage", "label": "workflowStage", "description": "workflowStage", "icon": "ph ph-circle"},
+      {"url": "#WorkflowTransition", "label": "workflowTransition", "description": "workflowTransition", "icon": "ph ph-arrows-left-right"},
+      {"url": "#WorkflowTransitionRule", "label": "workflowTransitionRule", "description": "workflowTransitionRule", "icon": "ph ph-list-checks"}
     ]
   }
 }

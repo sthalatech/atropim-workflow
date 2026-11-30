@@ -1,0 +1,10 @@
+[
+  {
+    "label": "Stage",
+    "rows": [
+      [{"name": "name"}, {"name": "code"}],
+      [{"name": "workflow"}, {"name": "sortOrder"}],
+      [{"name": "isInitial"}, {"name": "isFinal"}]
+    ]
+  }
+]

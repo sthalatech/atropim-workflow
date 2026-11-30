@@ -1,8 +1,14 @@
 {
   "labels": {
-    "workflowRule": "Workflow Rules"
+    "workflow": "Workflow Definitions",
+    "workflowStage": "Workflow Stages",
+    "workflowTransition": "Workflow Transitions",
+    "workflowTransitionRule": "Transition Rules"
   },
   "descriptions": {
-    "workflowRule": "Configure declarative validation and field changes."
+    "workflow": "Define entity workflows and their stage fields.",
+    "workflowStage": "Define allowed workflow stages.",
+    "workflowTransition": "Define allowed stage-to-stage transitions.",
+    "workflowTransitionRule": "Attach validation and field changes to transitions."
   }
 }

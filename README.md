@@ -1,6 +1,6 @@
 # atropim-workflow
 
-A small, generic, declarative workflow rule engine for [AtroCore / AtroPIM](https://www.atrocore.com). Rules are `WorkflowRule` records, so no source change is needed to add or alter a process. The module has no knowledge of NPD or any other business domain.
+A small state-machine workflow module for AtroCore / AtroPIM. Workflows are data records, not PHP code: define a Workflow, its Stages, allowed Transitions, and Rules attached to each Transition.
 
 ## Requirements
 
@@ -14,63 +14,35 @@ A small, generic, declarative workflow rule engine for [AtroCore / AtroPIM](http
     "repositories": [
         { "type": "vcs", "url": "https://github.com/sthalatech/atropim-workflow" }
     ],
-    "require": {
-        "sthalatech/atropim-workflow": "^1.0"
-    }
+    "require": { "sthalatech/atropim-workflow": "^1.1" }
 }
 ```
 
-Run `php composer.phar update` from the AtroPIM root as the web-server user, then confirm **Workflow Rules** under Administration → System → Update & Modules.
+Run `php composer.phar update` from the AtroPIM root as the web-server user. Administration → Tools has four entries: Workflow Definitions, Workflow Stages, Workflow Transitions, and Transition Rules.
 
-## Rule model
+## Model
 
-Rules run once, before the record is saved. This keeps guards atomic and makes `changes` persist in the same save; `afterSave` actions are intentionally not exposed.
+- **Workflow**: target `entityType`, `stageField`, active flag, sort order.
+- **Workflow Stage**: `code` must equal the value stored by the target stage field.
+- **Workflow Transition**: explicit `fromStage → toStage`; any unlisted change is rejected before save.
+- **Transition Rule**: `requireFields` (list of field names + error message) or `setFields` (field → value map).
 
-- `conditionJson`: condition that activates the rule
-- `guards`: map of error message → condition; a match prevents the save
-- `changes`: map of field → value applied before the save
+Rule values beginning with `$` copy another field. Use `$@field` for the previous persisted value. Rules execute in `sortOrder`. The listener uses the target entity's previous persisted stage, so a stage change and its gate payload are evaluated consistently in one save.
 
-Conditions support `all`, `any`, `not`, and these operators: `equals`, `notEquals`, `in`, `notIn`, `isEmpty`, `isNotEmpty`, `changed`, `transition`. A value beginning with `$` reads another field from the entity.
+## Bundled NPD flow
 
-## Example
+Migration `V1.1.0` seeds `NPD Product Flow` for `Product.npdStage`:
 
-Block a Product moving directly from `idea` to `handedOver`:
+`idea → shortlisted → inDevelopment → specsFrozen → launchApproved → handedOver → postLaunchReview`
 
-```json
-{
-  "conditionJson": {
-    "field": "npdStage",
-    "op": "transition",
-    "value": {"from": "idea", "to": "handedOver"}
-  },
-  "guards": {
-    "Complete the earlier NPD stages first.": []
-  }
-}
-```
-
-Set a value when a transition happens:
-
-```json
-{
-  "conditionJson": {
-    "field": "npdStage",
-    "op": "transition",
-    "value": {"from": "launchApproved", "to": "handedOver"}
-  },
-  "changes": {"npdHandoverDate": "$date"}
-}
-```
-
-The `$date` example assumes a field named `date`; use any source field available on the entity. Prefix a field with `@` to read its previous persisted value; transition conditions use this form automatically. Rules can be combined with `all` for compound conditions. Empty objects and empty conditions are treated as `true`.
+It also seeds on-hold and dropped paths. Gates require the business case, commercial specs, launch details, handover fields, and review decision at their respective transitions. The seed is data and can be edited in the UI.
 
 ## Design
 
-- Rules are stored as native `jsonObject` fields; no custom tables or core edits.
-- A single entity listener handles all entity types.
-- Guards use AtroCore's `BadRequest`, so API and UI saves receive a normal validation error.
-- Rules are sorted by `sortOrder`, cached per entity type, and skipped for `WorkflowRule` itself.
-- Only administrators should receive `WorkflowRule` access because rules can update fields on the target entity.
+- Four native entities; no core overrides and no NPD logic in PHP.
+- One `beforeSave` listener builds the active workflow definition once per entity type/request.
+- Undefined transitions are rejected atomically with a normal `BadRequest` validation error.
+- Only administrators should have access to workflow definition entities.
 
 ## License
 

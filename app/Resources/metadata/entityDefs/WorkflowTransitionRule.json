@@ -1,0 +1,26 @@
+{
+  "fields": {
+    "name": {"type": "varchar", "required": true, "trim": true},
+    "transition": {"type": "link", "required": true},
+    "type": {
+      "type": "enum",
+      "required": true,
+      "default": "requireFields",
+      "options": ["requireFields", "setFields"]
+    },
+    "fields": {"type": "jsonObject", "required": true},
+    "message": {"type": "varchar"},
+    "isActive": {"type": "bool", "default": true},
+    "sortOrder": {"type": "int", "default": 0},
+    "createdAt": {"type": "datetime", "readOnly": true},
+    "modifiedAt": {"type": "datetime", "readOnly": true},
+    "createdBy": {"type": "link", "readOnly": true, "view": "views/fields/user"},
+    "modifiedBy": {"type": "link", "readOnly": true, "view": "views/fields/user"}
+  },
+  "links": {
+    "transition": {"type": "belongsTo", "entity": "WorkflowTransition", "foreign": "rules"},
+    "createdBy": {"type": "belongsTo", "entity": "User"},
+    "modifiedBy": {"type": "belongsTo", "entity": "User"}
+  },
+  "collection": {"sortBy": "sortOrder", "asc": true}
+}

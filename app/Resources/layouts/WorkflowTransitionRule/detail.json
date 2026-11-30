@@ -1,0 +1,11 @@
+[
+  {
+    "label": "Rule",
+    "rows": [
+      [{"name": "name"}, {"name": "type"}],
+      [{"name": "transition"}, {"name": "isActive"}],
+      [{"name": "message"}, {"name": "sortOrder"}],
+      [{"name": "fields"}, false]
+    ]
+  }
+]

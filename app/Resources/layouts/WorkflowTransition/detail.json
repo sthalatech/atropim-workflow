@@ -1,0 +1,10 @@
+[
+  {
+    "label": "Transition",
+    "rows": [
+      [{"name": "name"}, {"name": "isActive"}],
+      [{"name": "workflow"}, {"name": "sortOrder"}],
+      [{"name": "fromStage"}, {"name": "toStage"}]
+    ]
+  }
+]

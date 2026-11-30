@@ -1,0 +1,8 @@
+[
+  {"name": "name"},
+  {"name": "workflow"},
+  {"name": "fromStage"},
+  {"name": "toStage"},
+  {"name": "isActive"},
+  {"name": "sortOrder"}
+]

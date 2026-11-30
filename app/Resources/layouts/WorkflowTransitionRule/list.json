@@ -1,0 +1,7 @@
+[
+  {"name": "name"},
+  {"name": "transition"},
+  {"name": "type"},
+  {"name": "isActive"},
+  {"name": "sortOrder"}
+]

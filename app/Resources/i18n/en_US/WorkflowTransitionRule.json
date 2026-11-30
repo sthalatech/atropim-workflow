@@ -1,0 +1,15 @@
+{
+  "fields": {
+    "name": "Name",
+    "transition": "Transition",
+    "type": "Type",
+    "fields": "Fields",
+    "message": "Error Message",
+    "isActive": "Active",
+    "sortOrder": "Sort Order"
+  },
+  "options": {
+    "requireFields": "Require fields",
+    "setFields": "Set fields"
+  }
+}

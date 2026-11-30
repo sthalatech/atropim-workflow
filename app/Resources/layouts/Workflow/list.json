@@ -1,0 +1,7 @@
+[
+  {"name": "name"},
+  {"name": "entityType"},
+  {"name": "stageField"},
+  {"name": "isActive"},
+  {"name": "sortOrder"}
+]

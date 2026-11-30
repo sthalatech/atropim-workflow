@@ -1,0 +1,11 @@
+{
+  "fields": {
+    "name": "Name",
+    "workflow": "Workflow",
+    "fromStage": "From Stage",
+    "toStage": "To Stage",
+    "isActive": "Active",
+    "sortOrder": "Sort Order",
+    "rules": "Rules"
+  }
+}

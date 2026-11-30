@@ -6,86 +6,95 @@ namespace Workflow\Listeners;
 
 use Atro\Core\EventManager\Event;
 use Atro\Listeners\AbstractListener;
-use Espo\ORM\Entity as OrmEntity;
-use Workflow\Core\RuleEngine;
+use Workflow\Core\StateMachine;
 
 class Entity extends AbstractListener
 {
     /** @var array<string, array<int, array<string, mixed>>> */
-    private static array $rules = [];
+    private array $definitions = [];
 
     public function beforeSave(Event $event): void
     {
-        $this->apply($event, 'beforeSave');
-    }
-
-    public function afterSave(Event $event): void
-    {
-        // Rules are intentionally beforeSave-only: afterSave guards cannot prevent
-        // a committed save and afterSave changes would not persist.
-        $entity = $event->getArgument('entity');
-        if ($entity->getEntityType() === 'WorkflowRule') {
-            self::$rules = [];
-        }
-    }
-
-    private function apply(Event $event, string $type): void
-    {
         $entity = $event->getArgument('entity');
         $entityType = $entity->getEntityType();
-        if ($entityType === 'WorkflowRule') {
+
+        if (in_array($entityType, ['Workflow', 'WorkflowStage', 'WorkflowTransition', 'WorkflowTransitionRule'], true)) {
+            $this->definitions = [];
             return;
         }
 
-        $rules = self::$rules[$entityType] ??= $this->loadRules($entityType);
-        if (count($rules) === 0) {
-            return;
-        }
-
-        $engine = new RuleEngine(
-            fn (string $field): mixed => $this->read($entity, $field),
+        $engine = new StateMachine(
+            fn (string $field): mixed => $entity->get($field),
             fn (string $field, mixed $value): mixed => $entity->set($field, $value),
-            fn (string $field): bool => $entity->isAttributeChanged($field)
+            fn (string $field): mixed => $entity->getFetched($field)
         );
-        $engine->apply($type, $rules);
+        $engine->apply($this->loadDefinitions($entityType));
     }
 
     /** @return array<int, array<string, mixed>> */
-    private function loadRules(string $entityType): array
+    private function loadDefinitions(string $entityType): array
     {
-        $rules = $this->getEntityManager()->getRepository('WorkflowRule')
-            ->where(['isActive' => true, 'entityType' => $entityType])
-            ->order('sortOrder', 'ASC')
-            ->find();
+        if (isset($this->definitions[$entityType])) {
+            return $this->definitions[$entityType];
+        }
 
-        $definitions = [];
-        foreach ($rules as $rule) {
-            $definitions[] = [
-                'event' => 'beforeSave',
-                'conditionJson' => $this->array($rule->get('conditionJson')),
-                'guards' => $this->array($rule->get('guards')),
-                'changes' => $this->array($rule->get('changes')),
+        $em = $this->getEntityManager();
+        try {
+            $workflows = $em->getRepository('Workflow')
+                ->where(['isActive' => true, 'entityType' => $entityType])
+                ->order('sortOrder', 'ASC')
+                ->find();
+        } catch (\Throwable $e) {
+            return $this->definitions[$entityType] = [];
+        }
+
+        $result = [];
+        foreach ($workflows as $workflow) {
+            $transitions = [];
+            $transitionRows = $em->getRepository('WorkflowTransition')
+                ->where(['workflowId' => $workflow->get('id'), 'isActive' => true])
+                ->order('sortOrder', 'ASC')
+                ->find();
+
+            foreach ($transitionRows as $transition) {
+                $rules = [];
+                $ruleRows = $em->getRepository('WorkflowTransitionRule')
+                    ->where(['transitionId' => $transition->get('id'), 'isActive' => true])
+                    ->order('sortOrder', 'ASC')
+                    ->find();
+
+                foreach ($ruleRows as $rule) {
+                    $rules[] = [
+                        'type' => (string) $rule->get('type'),
+                        'fields' => $this->array($rule->get('fields')),
+                        'message' => (string) ($rule->get('message') ?? ''),
+                    ];
+                }
+
+                $transitions[] = [
+                    'fromStage' => $em->getRepository('WorkflowStage')->get($transition->get('fromStageId'))?->get('code'),
+                    'toStage' => $em->getRepository('WorkflowStage')->get($transition->get('toStageId'))?->get('code'),
+                    'rules' => $rules,
+                ];
+            }
+
+            $result[] = [
+                'name' => (string) $workflow->get('name'),
+                'stageField' => (string) $workflow->get('stageField'),
+                'transitions' => $transitions,
             ];
         }
 
-        return $definitions;
+        return $this->definitions[$entityType] = $result;
     }
 
     private function array(mixed $value): array
     {
-        if ($value instanceof \stdClass) {
-            return (array) $value;
-        }
-
-        return is_array($value) ? $value : [];
-    }
-
-    private function read(OrmEntity $entity, string $field): mixed
-    {
-        if (str_starts_with($field, '@')) {
-            return $entity->getFetched(substr($field, 1));
-        }
-
-        return $entity->get($field);
+        return match (true) {
+            $value instanceof \stdClass => (array) $value,
+            is_array($value) => $value,
+            is_string($value) && $value !== '' => (array) json_decode($value, true),
+            default => [],
+        };
     }
 }
