@@ -26,11 +26,31 @@ final class StateMachine
                 continue;
             }
 
+            if ($from === null || $from === '') {
+                if ($to === $definition['initialStage']) {
+                    continue;
+                }
+                throw new BadRequest(sprintf(
+                    'New records must start in the initial stage (%s) of workflow %s.',
+                    self::label($definition['initialStage']),
+                    (string) $definition['name']
+                ));
+            }
+
             $transitions = $definition['transitions'];
             $allowed = false;
             foreach ($transitions as $transition) {
-                if (!$this->endpointMatches($transition['fromStage'], $from)
-                    || !$this->endpointMatches($transition['toStage'], $to)) {
+                $fromStage = $transition['fromStage'];
+                $toStage = $transition['toStage'];
+                if (!self::endpoint($fromStage) || !self::endpoint($toStage)) {
+                    throw new BadRequest(sprintf(
+                        'Workflow %s has a transition with unresolved stage references.',
+                        (string) $definition['name']
+                    ));
+                }
+
+                if (!$this->endpointMatches($fromStage, $from)
+                    || !$this->endpointMatches($toStage, $to)) {
                     continue;
                 }
 
@@ -85,13 +105,14 @@ final class StateMachine
 
     private function endpointMatches(mixed $expected, mixed $actual): bool
     {
-        if ($expected === null || $expected === '' || $expected === []) {
-            return true;
-        }
-
         return is_array($expected)
             ? in_array($actual, $expected, true)
             : $expected === $actual;
+    }
+
+    private static function endpoint(mixed $value): bool
+    {
+        return is_array($value) ? $value !== [] : is_string($value) && $value !== '';
     }
 
     private function previous(string $field): mixed

@@ -39,14 +39,10 @@ class Entity extends AbstractListener
         }
 
         $em = $this->getEntityManager();
-        try {
-            $workflows = $em->getRepository('Workflow')
-                ->where(['isActive' => true, 'entityType' => $entityType])
-                ->order('sortOrder', 'ASC')
-                ->find();
-        } catch (\Throwable $e) {
-            return $this->definitions[$entityType] = [];
-        }
+        $workflows = $em->getRepository('Workflow')
+            ->where(['isActive' => true, 'entityType' => $entityType])
+            ->order('sortOrder', 'ASC')
+            ->find();
 
         $result = [];
         foreach ($workflows as $workflow) {
@@ -78,9 +74,20 @@ class Entity extends AbstractListener
                 ];
             }
 
+            $initialStage = null;
+            $initialRows = $em->getRepository('WorkflowStage')
+                ->where(['workflowId' => $workflow->get('id'), 'isInitial' => true])
+                ->order('sortOrder', 'ASC')
+                ->find();
+            foreach ($initialRows as $stage) {
+                $initialStage = $stage->get('code');
+                break;
+            }
+
             $result[] = [
                 'name' => (string) $workflow->get('name'),
                 'stageField' => (string) $workflow->get('stageField'),
+                'initialStage' => $initialStage,
                 'transitions' => $transitions,
             ];
         }

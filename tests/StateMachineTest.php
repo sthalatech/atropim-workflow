@@ -13,68 +13,86 @@ final class StateMachineTest extends TestCase
     public function testAllowedTransitionRunsRules(): void
     {
         $values = ['stage' => 'shortlisted', 'owner' => 'alice'];
-        $machine = new StateMachine(
-            fn (string $field): mixed => $values[$field] ?? null,
-            function (string $field, mixed $value) use (&$values): void { $values[$field] = $value; },
-            fn (string $field): mixed => $field === 'stage' ? 'idea' : null
-        );
-        $machine->apply([[
-            'name' => 'NPD',
-            'stageField' => 'stage',
-            'transitions' => [[
-                'fromStage' => 'idea',
-                'toStage' => 'shortlisted',
-                'rules' => [
-                    ['type' => 'requireFields', 'fields' => ['owner'], 'message' => 'Owner required'],
-                    ['type' => 'setFields', 'fields' => ['approved' => '$owner']],
-                ],
-            ]],
-        ]]);
+        $machine = $this->machine($values, 'idea');
+        $machine->apply([$this->definition([[
+            'fromStage' => 'idea',
+            'toStage' => 'shortlisted',
+            'rules' => [
+                ['type' => 'requireFields', 'fields' => ['owner'], 'message' => 'Owner required'],
+                ['type' => 'setFields', 'fields' => ['approved' => '$owner']],
+            ],
+        ]])]);
         self::assertSame('alice', $values['approved']);
     }
 
     public function testUndefinedTransitionIsBlocked(): void
     {
-        $machine = new StateMachine(
-            fn (string $field): mixed => 'handedOver',
-            fn (): mixed => null,
-            fn (string $field): mixed => 'idea'
-        );
+        $values = ['stage' => 'handedOver'];
         $this->expectException(BadRequest::class);
-        $machine->apply([[
-            'name' => 'NPD',
-            'stageField' => 'stage',
-            'transitions' => [['fromStage' => 'idea', 'toStage' => 'shortlisted', 'rules' => []]],
-        ]]);
+        $this->machine($values, 'idea')->apply([$this->definition([[
+            'fromStage' => 'idea', 'toStage' => 'shortlisted', 'rules' => [],
+        ]])]);
     }
 
     public function testRequiredFieldGuardIsAtomic(): void
     {
-        $machine = new StateMachine(
-            fn (string $field): mixed => $field === 'stage' ? 'shortlisted' : null,
-            fn (): mixed => null,
-            fn (string $field): mixed => 'idea'
-        );
+        $values = ['stage' => 'shortlisted', 'owner' => null];
         $this->expectException(BadRequest::class);
-        $machine->apply([[
-            'name' => 'NPD',
-            'stageField' => 'stage',
-            'transitions' => [[
-                'fromStage' => 'idea',
-                'toStage' => 'shortlisted',
-                'rules' => [['type' => 'requireFields', 'fields' => ['owner'], 'message' => 'Owner required']],
-            ]],
-        ]]);
+        $this->machine($values, 'idea')->apply([$this->definition([[
+            'fromStage' => 'idea',
+            'toStage' => 'shortlisted',
+            'rules' => [['type' => 'requireFields', 'fields' => ['owner'], 'message' => 'Owner required']],
+        ]])]);
     }
 
     public function testUnchangedStageDoesNotRequireTransition(): void
     {
-        $machine = new StateMachine(
-            fn (string $field): mixed => 'idea',
-            fn (): mixed => null,
-            fn (string $field): mixed => 'idea'
-        );
-        $machine->apply([['name' => 'NPD', 'stageField' => 'stage', 'transitions' => []]]);
+        $values = ['stage' => 'idea'];
+        $this->machine($values, 'idea')->apply([$this->definition([])]);
         self::assertTrue(true);
+    }
+
+    public function testCreationAtInitialStageIsAllowed(): void
+    {
+        $values = ['stage' => 'idea'];
+        $this->machine($values, null)->apply([$this->definition([])]);
+        self::assertTrue(true);
+    }
+
+    public function testCreationOutsideInitialStageIsBlocked(): void
+    {
+        $values = ['stage' => 'shortlisted'];
+        $this->expectException(BadRequest::class);
+        $this->machine($values, null)->apply([$this->definition([])]);
+    }
+
+    public function testUnresolvedStageReferenceFailsClosed(): void
+    {
+        $values = ['stage' => 'shortlisted'];
+        $this->expectException(BadRequest::class);
+        $this->machine($values, 'idea')->apply([$this->definition([[
+            'fromStage' => null, 'toStage' => 'shortlisted', 'rules' => [],
+        ]])]);
+    }
+
+    /** @param array<string, mixed> $values */
+    private function machine(array &$values, mixed $previousStage): StateMachine
+    {
+        return new StateMachine(
+            fn (string $field): mixed => $values[$field] ?? null,
+            function (string $field, mixed $value) use (&$values): void { $values[$field] = $value; },
+            fn (): mixed => $previousStage
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function definition(array $transitions): array
+    {
+        return [
+            'name' => 'NPD',
+            'stageField' => 'stage',
+            'initialStage' => 'idea',
+            'transitions' => $transitions,
+        ];
     }
 }
