@@ -11,7 +11,6 @@ use Atro\Core\Utils\Condition\Condition;
 use Atro\Core\Utils\IdGenerator;
 use Doctrine\DBAL\ParameterType;
 use Espo\ORM\Entity;
-use Espo\ORM\EntityCollection;
 
 /**
  * Keeps one native AtroCore dynamic action per workflow transition.
@@ -217,9 +216,9 @@ final class TransitionAction
      * Ensures a cached/stale action cannot be used after its transition or workflow is disabled.
      * The ordinary record save still rechecks all workflow guards.
      */
-    private function isTransitionEnabled(Entity $action): bool
+    /** @param array<string, mixed> $data */
+    private function isTransitionEnabled(array $data): bool
     {
-        $data = self::decode($action->get('data'), true);
         $workflowId = (string) ($data['workflowId'] ?? '');
         $transitionId = (string) ($data['transitionId'] ?? '');
         if ($workflowId === '' || $transitionId === '') {
@@ -240,37 +239,46 @@ final class TransitionAction
     /** @return array<string, mixed> */
     public function transition(string $id, string $entityId): array
     {
-        $em = $this->container->get('entityManager');
-        $action = $em->getRepository('Action')->where(['id' => $id, 'type' => self::TYPE, 'isActive' => true])->findOne();
-        if ($action === null || !$this->isTransitionEnabled($action)) {
+        $pdo = $this->container->get('pdo');
+        $statement = $pdo->prepare(
+            'SELECT * FROM action WHERE id = :id AND type = :type AND is_active = true AND deleted = false'
+        );
+        $statement->execute([':id' => $id, ':type' => self::TYPE]);
+        $row = $statement->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            throw new \Atro\Core\Exceptions\NotFound();
+        }
+        $data = self::decode($row['data'], true);
+        if (!is_array($data) || !$this->isTransitionEnabled($data)) {
             throw new \Atro\Core\Exceptions\NotFound();
         }
 
-        $entityType = (string) $action->get('sourceEntity');
+        $entityType = (string) $row['source_entity'];
         if (!$this->container->get('acl')->check($entityType, 'edit')) {
             throw new \Atro\Core\Exceptions\Forbidden();
         }
 
+        $em = $this->container->get('entityManager');
         $source = $em->getRepository($entityType)->get($entityId);
         if ($source === null) {
             throw new \Atro\Core\Exceptions\NotFound();
         }
 
-        $conditions = self::decode($action->get('conditions'), true);
+        $conditions = self::decode($row['conditions'], true);
         if (!is_array($conditions) || Condition::isCheck(Condition::prepare($source, $conditions)) !== true) {
             throw new BadRequest('This transition is not available for the current stage.');
         }
 
-        $data = self::decode($action->get('data'), false);
-        if (!is_object($data) || !isset($data->stageField, $data->toStage)) {
+        $stageField = (string) ($data['stageField'] ?? '');
+        $toStage = (string) ($data['toStage'] ?? '');
+        if ($stageField === '' || $toStage === '') {
             throw new BadRequest('Invalid transition action.');
         }
 
-        $stageField = (string) $data->stageField;
-        $input = (object) [$stageField => (string) $data->toStage];
+        $input = (object) [$stageField => $toStage];
         $service = $this->container->get('serviceFactory')->create($entityType);
         $service->updateEntity($entityId, $input);
 
-        return ['success' => true, 'message' => (string) $action->get('name')];
+        return ['success' => true, 'message' => (string) $row['name']];
     }
 }
