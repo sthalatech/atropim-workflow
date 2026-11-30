@@ -56,3 +56,5 @@ Category specifications, pre-launch testing records, documents and saved views r
 ## License
 
 GPL-3.0 © Sthala
+
+Migration V1.1.7 rebuilds the NPD Product Flow using the source-document gates. Tag v1.1.9 publishes that correction.
