@@ -44,7 +44,8 @@ final class Transition extends AbstractAction
             throw new BadRequest('This transition is not available for the current stage.');
         }
 
-        $data = json_decode((string) $action->get('data'));
+        $rawData = $action->get('data');
+        $data = is_string($rawData) ? json_decode($rawData) : json_decode(json_encode($rawData));
         if (!is_object($data) || !isset($data->stageField, $data->toStage)) {
             throw new BadRequest('Invalid transition action.');
         }
