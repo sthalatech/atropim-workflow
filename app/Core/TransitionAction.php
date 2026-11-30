@@ -217,7 +217,8 @@ final class TransitionAction
             throw new \Atro\Core\Exceptions\NotFound();
         }
 
-        $conditions = json_decode((string) $action->get('conditions'), true);
+        $rawConditions = $action->get('conditions');
+        $conditions = is_string($rawConditions) ? json_decode($rawConditions, true) : json_decode(json_encode($rawConditions), true);
         if (!is_array($conditions) || Condition::isCheck(Condition::prepare($source, $conditions)) !== true) {
             throw new BadRequest('This transition is not available for the current stage.');
         }
