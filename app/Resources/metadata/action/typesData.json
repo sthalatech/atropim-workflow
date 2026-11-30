@@ -1,0 +1,8 @@
+{
+  "workflowTransition": {
+    "handler": "\\Workflow\\ActionTypes\\Transition",
+    "typeLabel": "Workflow Transition",
+    "name": "Workflow Transition",
+    "description": "Moves a record to the next workflow stage through the normal save pipeline."
+  }
+}

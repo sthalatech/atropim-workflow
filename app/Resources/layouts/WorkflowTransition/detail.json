@@ -3,8 +3,9 @@
     "label": "Transition",
     "rows": [
       [{"name": "name"}, {"name": "isActive"}],
-      [{"name": "workflow"}, {"name": "sortOrder"}],
-      [{"name": "fromStage"}, {"name": "toStage"}]
+      [{"name": "buttonLabel"}, {"name": "sortOrder"}],
+      [{"name": "workflow"}, {"name": "fromStage"}],
+      [{"name": "toStage"}, false]
     ]
   }
 ]

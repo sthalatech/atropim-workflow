@@ -7,6 +7,7 @@ namespace Workflow\Listeners;
 use Atro\Core\EventManager\Event;
 use Atro\Listeners\AbstractListener;
 use Workflow\Core\StateMachine;
+use Workflow\Core\TransitionAction;
 
 class Entity extends AbstractListener
 {
@@ -17,6 +18,11 @@ class Entity extends AbstractListener
     {
         $entity = $event->getArgument('entity');
         $entityType = $entity->getEntityType();
+
+        if ($entityType === 'Action') {
+            (new TransitionAction($this->getContainer()))->beforeSave($event);
+            return;
+        }
 
         if (in_array($entityType, ['Workflow', 'WorkflowStage', 'WorkflowTransition', 'WorkflowTransitionRule'], true)) {
             $this->definitions = [];

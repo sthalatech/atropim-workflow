@@ -1,6 +1,7 @@
 {
   "fields": {
     "name": {"type": "varchar", "required": true, "trim": true},
+    "buttonLabel": {"type": "varchar", "trim": true},
     "workflow": {"type": "link", "required": true},
     "fromStage": {"type": "link", "required": true},
     "toStage": {"type": "link", "required": true},

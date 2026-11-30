@@ -20,11 +20,13 @@ A small state-machine workflow module for AtroCore / AtroPIM. Workflows are data
 
 Run `php composer.phar update` from the AtroPIM root as the web-server user. Administration → Tools has four entries: Workflow Definitions, Workflow Stages, Workflow Transitions, and Transition Rules.
 
+Each active transition is exposed as a native record-action button whose visibility is conditional on the record's current stage. Set `Workflow Transition → Button Label` to customize it; the migration supplies sensible NPD labels. Clicking a button updates the stage through the standard record service, so workflow guards and AtroPIM field validation still run and their errors are displayed normally.
+
 ## Model
 
 - **Workflow**: target `entityType`, `stageField`, active flag, sort order.
 - **Workflow Stage**: `code` must equal the value stored by the target stage field.
-- **Workflow Transition**: explicit `fromStage → toStage`; any unlisted change is rejected before save.
+- **Workflow Transition**: explicit `fromStage → toStage` and optional `buttonLabel`; any unlisted change is rejected before save.
 - **Transition Rule**: `requireFields` (list of field names + error message) or `setFields` (field → value map).
 
 Rule values beginning with `$` copy another field. Use `$@field` for the previous persisted value. Rules execute in `sortOrder`. The listener uses the target entity's previous persisted stage, so a stage change and its gate payload are evaluated consistently in one save.
@@ -48,7 +50,7 @@ Category specifications, pre-launch testing records, documents and saved views r
 
 ## Design
 
-- Four native entities; no core overrides and no NPD logic in PHP.
+- Four native entities, one native action type, and one transition endpoint; no core overrides and no NPD logic in PHP.
 - One `beforeSave` listener builds the active workflow definition once per entity type/request.
 - Undefined transitions are rejected atomically with a normal `BadRequest` validation error.
 - Only administrators should have access to workflow definition entities.
@@ -57,4 +59,4 @@ Category specifications, pre-launch testing records, documents and saved views r
 
 GPL-3.0 © Sthala
 
-Migration V1.1.7 rebuilds the NPD Product Flow using the source-document gates. Tag v1.1.9 publishes that correction.
+Migration V1.1.7 rebuilds the NPD Product Flow using the source-document gates. Tag v1.1.9 publishes that correction. Migration V1.1.11 seeds native transition buttons for that flow.

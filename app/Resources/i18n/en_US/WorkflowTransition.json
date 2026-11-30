@@ -1,6 +1,7 @@
 {
   "fields": {
     "name": "Name",
+    "buttonLabel": "Button Label",
     "workflow": "Workflow",
     "fromStage": "From Stage",
     "toStage": "To Stage",
