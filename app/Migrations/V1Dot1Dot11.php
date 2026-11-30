@@ -42,6 +42,7 @@ class V1Dot1Dot11 extends Base
             'postLaunchReview' => 'Start review',
             'onHold' => 'Put on hold',
             'dropped' => 'Drop',
+            'idea' => 'Restart idea',
         ];
 
         $paths = [];

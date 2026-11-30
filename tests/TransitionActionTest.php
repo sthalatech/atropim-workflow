@@ -61,6 +61,20 @@ final class TransitionActionTest extends TestCase
         self::assertSame('shortlisted', $resume[1]['value']);
         self::assertCount(1, $drop);
     }
+
+    public function testRestartButtonsDoNotRequireSavedPreHoldStage(): void
+    {
+        $pdo = new FakePdo();
+        TransitionAction::seed($pdo, 'flow1', 'Product', 'npdStage', 'npdStageBeforeHold', [
+            't1' => ['from' => 'onHold', 'to' => 'idea', 'label' => 'Restart idea'],
+            't2' => ['from' => 'dropped', 'to' => 'idea', 'label' => 'Restart idea'],
+        ]);
+        foreach ($pdo->actions as $action) {
+            $conditions = json_decode($action['conditions'], true);
+            self::assertCount(1, $conditions);
+            self::assertSame('idea', $conditions[0]['value']);
+        }
+    }
 }
 
 final class FakePdo extends \PDO

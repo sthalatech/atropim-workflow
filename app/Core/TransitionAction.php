@@ -89,7 +89,7 @@ final class TransitionAction
 
         foreach ($paths as $transitionId => $path) {
             $conditions = [['type' => 'equals', 'attribute' => $stageField, 'value' => $path['from']]];
-            if ($path['from'] === 'onHold' && $resumeField !== '' && $path['to'] !== 'dropped') {
+            if ($path['from'] === 'onHold' && $resumeField !== '' && !in_array($path['to'], ['dropped', 'idea'], true)) {
                 $conditions[] = ['type' => 'equals', 'attribute' => $resumeField, 'value' => $path['to']];
             }
             $data = [
@@ -206,6 +206,7 @@ final class TransitionAction
             'postLaunchReview' => $from === 'postLaunchReview' ? 'Complete review' : 'Start review',
             'onHold' => 'Put on hold',
             'dropped' => 'Drop',
+            'idea' => $from === 'onHold' || $from === 'dropped' ? 'Restart idea' : 'Move to idea',
             default => 'Move to ' . $to,
         };
     }

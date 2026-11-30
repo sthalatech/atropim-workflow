@@ -90,6 +90,28 @@ final class StateMachineTest extends TestCase
         self::assertNull($values['resume']);
     }
 
+    public function testOnHoldCanRestartAtIdea(): void
+    {
+        $values = ['stage' => 'idea', 'resume' => 'shortlisted'];
+        $definition = $this->definition([[
+            'fromStage' => 'onHold', 'toStage' => 'idea', 'rules' => [],
+        ]]);
+        $definition['resumeStageField'] = 'resume';
+        $this->machine($values, 'onHold')->apply([$definition]);
+        self::assertNull($values['resume']);
+    }
+
+    public function testDroppedCanRestartAtIdea(): void
+    {
+        $values = ['stage' => 'idea', 'resume' => null];
+        $definition = $this->definition([[
+            'fromStage' => 'dropped', 'toStage' => 'idea', 'rules' => [],
+        ]]);
+        $definition['resumeStageField'] = 'resume';
+        $this->machine($values, 'dropped')->apply([$definition]);
+        self::assertSame('idea', $values['stage']);
+    }
+
     public function testOnHoldCannotSkipToAnotherActiveStage(): void
     {
         $values = ['stage' => 'launchApproved', 'resume' => 'shortlisted'];

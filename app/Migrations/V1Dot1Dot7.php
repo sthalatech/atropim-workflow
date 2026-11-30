@@ -46,6 +46,8 @@ class V1Dot1Dot7 extends Base
             $paths[] = [$from, 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
         }
         $paths[] = ['onHold', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'];
+        $paths[] = ['onHold', 'idea', [], ''];
+        $paths[] = ['dropped', 'idea', [], ''];
         $paths[] = ['postLaunchReview', 'postLaunchReview', ['npdActualSales', 'npdActualMargin', 'npdReturns', 'npdReviewDecision', 'npdReviewerId'], 'Record actuals, returns, review decision and reviewer.'];
 
         $sort = 0;

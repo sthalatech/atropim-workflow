@@ -40,10 +40,11 @@ final class StateMachine
                 continue;
             }
 
-            if ($from === 'onHold' && $resumeField !== null && $to !== 'dropped') {
+            $restartFromHold = $from === 'onHold' && $to === 'idea';
+            if ($from === 'onHold' && $resumeField !== null && !$restartFromHold && $to !== 'dropped') {
                 $resumeStage = ($this->get)($resumeField);
                 if ($resumeStage === null || $resumeStage === '' || $to !== $resumeStage) {
-                    throw new BadRequest('A held product can only return to its saved pre-hold stage or be dropped.');
+                    throw new BadRequest('A held product can only return to its saved pre-hold stage, restart at Idea, or be dropped.');
                 }
                 ($this->set)($resumeField, null);
                 continue;
@@ -72,6 +73,9 @@ final class StateMachine
                 }
                 if ($resumeField !== null && $to === 'onHold') {
                     ($this->set)($resumeField, $from);
+                }
+                if ($restartFromHold && $resumeField !== null) {
+                    ($this->set)($resumeField, null);
                 }
             }
 

@@ -46,7 +46,7 @@ It also seeds `onHold` and `dropped` paths from every active stage, each requiri
 - Post-launch review: actual sales/margin, returns, decision, reviewer.
 - On hold / Dropped: reason.
 
-Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in the NPD fields module. A product moved to On hold records its previous stage in `npdStageBeforeHold`; changing it back to that stage resumes the flow. The document does not define a different resume destination, so no arbitrary on-hold-to-active shortcuts are seeded. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
+Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in the NPD fields module. A product moved to On hold records its previous stage in `npdStageBeforeHold`; changing it back to that stage resumes the flow. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
 
 ## Design
 
