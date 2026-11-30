@@ -6,6 +6,7 @@ namespace Workflow\Listeners;
 
 use Atro\Core\EventManager\Event;
 use Atro\Listeners\AbstractListener;
+use Espo\ORM\Entity as OrmEntity;
 use Workflow\Core\StateMachine;
 use Workflow\Core\TransitionAction;
 
@@ -13,6 +14,10 @@ class Entity extends AbstractListener
 {
     /** @var array<string, array<int, array<string, mixed>>> */
     private array $definitions = [];
+
+    private const PENDING_SYNC_KEY = 'workflow.pendingActionSync';
+
+    private const DEFINITION_SCOPES = ['Workflow', 'WorkflowStage', 'WorkflowTransition', 'WorkflowTransitionRule'];
 
     public function beforeSave(Event $event): void
     {
@@ -24,8 +29,13 @@ class Entity extends AbstractListener
             return;
         }
 
-        if (in_array($entityType, ['Workflow', 'WorkflowStage', 'WorkflowTransition', 'WorkflowTransitionRule'], true)) {
+        if (in_array($entityType, self::DEFINITION_SCOPES, true)) {
             $this->definitions = [];
+            if ($entityType === 'WorkflowStage' || ($entityType === 'Workflow' && !$entity->isNew())) {
+                $this->getContainer()->get('memoryStorage')->set(self::PENDING_SYNC_KEY, ['all' => true]);
+            } else {
+                $this->queueWorkflowSync($entityType, $entity);
+            }
             return;
         }
 
@@ -102,6 +112,57 @@ class Entity extends AbstractListener
         }
 
         return $this->definitions[$entityType] = $result;
+    }
+
+    public function afterSave(Event $event): void
+    {
+        $storage = $this->getContainer()->get('memoryStorage');
+        $pending = $storage->get(self::PENDING_SYNC_KEY);
+        if (!is_array($pending) || $pending === []) {
+            return;
+        }
+        $storage->delete(self::PENDING_SYNC_KEY);
+
+        $actions = new TransitionAction($this->getContainer());
+        $refreshAll = isset($pending['all']);
+        unset($pending['all']);
+        foreach (array_keys($pending) as $workflowId) {
+            $actions->syncWorkflow((string) $workflowId);
+        }
+        if ($refreshAll) {
+            $actions->refreshAll();
+        }
+    }
+
+    public function afterRemove(Event $event): void
+    {
+        $entity = $event->getArgument('entity');
+        if (!in_array($entity->getEntityType(), self::DEFINITION_SCOPES, true)) {
+            return;
+        }
+        $storage = $this->getContainer()->get('memoryStorage');
+        $storage->set(self::PENDING_SYNC_KEY, ['all' => true]);
+        $this->afterSave($event);
+    }
+
+    private function queueWorkflowSync(string $entityType, OrmEntity $entity): void
+    {
+        $workflowId = $entityType === 'Workflow' ? (string) $entity->get('id') : (string) $entity->get('workflowId');
+        if ($workflowId === '' && $entityType === 'WorkflowTransitionRule') {
+            $transition = $this->getEntityManager()->getRepository('WorkflowTransition')->get($entity->get('transitionId'));
+            $workflowId = $transition === null ? '' : (string) $transition->get('workflowId');
+        }
+        if ($workflowId === '') {
+            return;
+        }
+
+        $storage = $this->getContainer()->get('memoryStorage');
+        $pending = $storage->get(self::PENDING_SYNC_KEY);
+        if (!is_array($pending)) {
+            $pending = [];
+        }
+        $pending[$workflowId] = true;
+        $storage->set(self::PENDING_SYNC_KEY, $pending);
     }
 
     private function array(mixed $value): array

@@ -20,7 +20,7 @@ A small state-machine workflow module for AtroCore / AtroPIM. Workflows are data
 
 Run `php composer.phar update` from the AtroPIM root as the web-server user. Administration → Tools has four entries: Workflow Definitions, Workflow Stages, Workflow Transitions, and Transition Rules.
 
-Each active transition is exposed as a native record-action button whose visibility is conditional on the record's current stage. Set `Workflow Transition → Button Label` to customize it; the migration supplies sensible NPD labels. Clicking a button updates the stage through the standard record service, so workflow guards and AtroPIM field validation still run and their errors are displayed normally.
+Each active transition is exposed as a native record-action button whose visibility is conditional on the record's current stage. Set `Workflow Transition → Button Label` to customize it; the migration supplies sensible NPD labels. Saving a Workflow, Stage, Transition, or Transition Rule automatically resynchronizes its generated buttons. Generated actions are reserved: they cannot be created or edited as ordinary Action records. Disabling or deleting a workflow removes its buttons; cached stale buttons are also rejected at execution time. Clicking a button updates the stage through the standard record service, so workflow guards and AtroPIM field validation still run and their errors are displayed normally.
 
 ## Model
 

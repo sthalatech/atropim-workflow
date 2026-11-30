@@ -17,7 +17,7 @@ final class TransitionActionTest extends TestCase
             't2' => ['from' => 'shortlisted', 'to' => 'onHold', 'label' => 'Put on hold'],
         ]);
 
-        self::assertCount(2, $pdo->actions);
+        self::assertCount(2, array_filter($pdo->actions, fn (array $a): bool => (bool) $a[':active']));
         $conditions = json_decode($pdo->actions[0]['conditions'], true);
         self::assertSame('npdStage', $conditions[0]['attribute']);
         self::assertSame('idea', $conditions[0]['value']);
@@ -35,13 +35,14 @@ final class TransitionActionTest extends TestCase
         TransitionAction::seed($pdo, 'flow2', 'Product', 'npdStage', '', [
             't2' => ['from' => 'idea', 'to' => 'shortlisted', 'label' => 'Shortlist'],
         ]);
-        self::assertCount(2, $pdo->actions);
+        $active = fn (): array => array_values(array_filter($pdo->actions, fn (array $a): bool => (bool) $a[':active']));
+        self::assertCount(2, $active());
 
         TransitionAction::seed($pdo, 'flow1', 'Product', 'npdStage', '', [
             't3' => ['from' => 'idea', 'to' => 'shortlisted', 'label' => 'Shortlist'],
         ]);
-        self::assertCount(2, $pdo->actions);
-        $transitionIds = array_column(array_map(fn (array $a): array => json_decode($a['data'], true), $pdo->actions), 'transitionId');
+        self::assertCount(2, $active());
+        $transitionIds = array_column(array_map(fn (array $a): array => json_decode($a['data'], true), $active()), 'transitionId');
         self::assertContains('t2', $transitionIds);
         self::assertContains('t3', $transitionIds);
     }
@@ -103,9 +104,13 @@ final class FakePdo extends \PDO
             $this->deleteIds = array_column(array_filter($this->actions, fn (array $a): bool => str_contains((string) $a['data'], $needle)), 'id');
             return;
         }
-        if (str_starts_with($query, 'DELETE FROM action')) {
+        if (str_starts_with($query, 'UPDATE action SET is_active = false WHERE id')) {
             $id = (string) ($this->params[':id'] ?? '');
-            $this->actions = array_values(array_filter($this->actions, fn (array $a): bool => $a['id'] !== $id));
+            foreach ($this->actions as &$action) {
+                if ($action[':id'] === $id) {
+                    $action[':active'] = false;
+                }
+            }
             return;
         }
         if (str_starts_with($query, 'INSERT INTO action')) {
