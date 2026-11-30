@@ -22,9 +22,6 @@ final class StateMachine
             $field = (string) $definition['stageField'];
             $from = $this->previous($field);
             $to = ($this->get)($field);
-            if ($from === $to) {
-                continue;
-            }
 
             if ($from === null || $from === '') {
                 if ($to === $definition['initialStage']) {
@@ -35,6 +32,10 @@ final class StateMachine
                     self::label($definition['initialStage']),
                     (string) $definition['name']
                 ));
+            }
+
+            if ($from === $to) {
+                continue;
             }
 
             $transitions = $definition['transitions'];

@@ -59,6 +59,13 @@ final class StateMachineTest extends TestCase
         self::assertTrue(true);
     }
 
+    public function testCreationWithoutStageIsBlocked(): void
+    {
+        $values = [];
+        $this->expectException(BadRequest::class);
+        $this->machine($values, null)->apply([$this->definition([])]);
+    }
+
     public function testCreationOutsideInitialStageIsBlocked(): void
     {
         $values = ['stage' => 'shortlisted'];
