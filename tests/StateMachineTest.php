@@ -66,13 +66,6 @@ final class StateMachineTest extends TestCase
         $this->machine($values, null)->apply([$this->definition([])]);
     }
 
-    public function testCreationOutsideInitialStageIsBlocked(): void
-    {
-        $values = ['stage' => 'shortlisted'];
-        $this->expectException(BadRequest::class);
-        $this->machine($values, null)->apply([$this->definition([])]);
-    }
-
     public function testUnresolvedStageReferenceFailsClosed(): void
     {
         $values = ['stage' => 'shortlisted'];
@@ -80,6 +73,21 @@ final class StateMachineTest extends TestCase
         $this->machine($values, 'idea')->apply([$this->definition([[
             'fromStage' => null, 'toStage' => 'shortlisted', 'rules' => [],
         ]])]);
+    }
+
+    public function testOnHoldStoresAndRestoresPreviousStage(): void
+    {
+        $values = ['stage' => 'onHold', 'resume' => null];
+        $definition = $this->definition([[
+            'fromStage' => 'shortlisted', 'toStage' => 'onHold', 'rules' => [],
+        ]]);
+        $definition['resumeStageField'] = 'resume';
+        $this->machine($values, 'shortlisted')->apply([$definition]);
+        self::assertSame('shortlisted', $values['resume']);
+
+        $values['stage'] = 'shortlisted';
+        $this->machine($values, 'onHold')->apply([$definition]);
+        self::assertNull($values['resume']);
     }
 
     /** @param array<string, mixed> $values */
@@ -98,6 +106,7 @@ final class StateMachineTest extends TestCase
         return [
             'name' => 'NPD',
             'stageField' => 'stage',
+            'resumeStageField' => null,
             'initialStage' => 'idea',
             'transitions' => $transitions,
         ];

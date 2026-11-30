@@ -20,6 +20,8 @@ final class StateMachine
     {
         foreach ($definitions as $definition) {
             $field = (string) $definition['stageField'];
+            $resumeField = (string) ($definition['resumeStageField'] ?? '');
+            $resumeField = $resumeField !== '' ? $resumeField : null;
             $from = $this->previous($field);
             $to = ($this->get)($field);
 
@@ -36,6 +38,14 @@ final class StateMachine
 
             if ($from === $to) {
                 continue;
+            }
+
+            if ($from === 'onHold' && $resumeField !== null) {
+                $resumeStage = ($this->get)($resumeField);
+                if ($resumeStage !== null && $resumeStage !== '' && $to === $resumeStage) {
+                    ($this->set)($resumeField, null);
+                    continue;
+                }
             }
 
             $transitions = $definition['transitions'];
@@ -58,6 +68,9 @@ final class StateMachine
                 $allowed = true;
                 foreach ($transition['rules'] as $rule) {
                     $this->applyRule($rule);
+                }
+                if ($resumeField !== null && $to === 'onHold') {
+                    ($this->set)($resumeField, $from);
                 }
             }
 

@@ -28,7 +28,9 @@ class Entity extends AbstractListener
             fn (string $field, mixed $value): mixed => $entity->set($field, $value),
             fn (string $field): mixed => $entity->getFetched($field)
         );
-        $engine->apply($this->loadDefinitions($entityType));
+        foreach ($this->loadDefinitions($entityType) as $definition) {
+            $engine->apply([$definition]);
+        }
     }
 
     /** @return array<int, array<string, mixed>> */
@@ -87,6 +89,7 @@ class Entity extends AbstractListener
             $result[] = [
                 'name' => (string) $workflow->get('name'),
                 'stageField' => (string) $workflow->get('stageField'),
+                'resumeStageField' => (string) ($workflow->get('resumeStageField') ?? ''),
                 'initialStage' => $initialStage,
                 'transitions' => $transitions,
             ];

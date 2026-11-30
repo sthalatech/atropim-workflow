@@ -2,9 +2,34 @@
   {
     "label": "Workflow",
     "rows": [
-      [{"name": "name"}, {"name": "isActive"}],
-      [{"name": "entityType"}, {"name": "stageField"}],
-      [{"name": "description"}, false]
+      [
+        {
+          "name": "name"
+        },
+        {
+          "name": "isActive"
+        }
+      ],
+      [
+        {
+          "name": "entityType"
+        },
+        {
+          "name": "stageField"
+        }
+      ],
+      [
+        {
+          "name": "resumeStageField"
+        },
+        false
+      ],
+      [
+        {
+          "name": "description"
+        },
+        false
+      ]
     ]
   }
 ]

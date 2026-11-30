@@ -146,33 +146,27 @@ class V1Dot1Dot0 extends Base
         }
 
         $paths = [
-            // Common seven-stage flow. Gates apply to the stage being entered.
-            ['idea', 'shortlisted', ['npdYear', 'npdOwner', 'npdTargetMrp', 'npdTargetCost', 'npdRevenueEstimate'], 'Complete the business case before shortlisting.'],
+            ['idea', 'shortlisted', ['npdYear', 'npdPriority', 'npdOwner', 'npdBrandFitNote', 'npdTargetChannel'], 'Complete the business case before shortlisting.'],
             ['shortlisted', 'inDevelopment', [], ''],
-            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdFinalMargin', 'npdMoq', 'npdLeadTimeDays', 'npdApprovedBy', 'npdApprovedAt'], 'Freeze specifications, costing and category-head approval before setting Specs frozen.'],
-            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdFirstBuyQuantity', 'npdAnnualProjection', 'npdApprovedBy', 'npdApprovedAt'], 'Complete the signed launch template and Business GC approval before Launch approved.'],
-            ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdOdooItemCreated', 'npdHandoverDate'], 'Complete procurement and inventory handover fields.'],
+            ['inDevelopment', 'specsFrozen', ['npdFinalCost', 'npdFinalMrp', 'npdMoq', 'npdLeadTimeDays'], 'Complete commercial specifications before freezing specs.'],
+            ['specsFrozen', 'launchApproved', ['npdDescription', 'npdClaims', 'npdPlannedLaunchDate', 'npdAnnualProjection'], 'Complete launch details before approval.'],
+            ['launchApproved', 'handedOver', ['npdSku', 'npdBarcode', 'npdHandoverDate', 'npdOdooItemCreated'], 'Complete handover fields before handing over.'],
             ['handedOver', 'postLaunchReview', [], ''],
-
-            // The document permits on hold or dropped from any stage, with a reason.
-            ['idea', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['shortlisted', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['inDevelopment', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['specsFrozen', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['launchApproved', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['handedOver', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['postLaunchReview', 'onHold', ['npdReason'], 'Give a reason before placing the product on hold.'],
-            ['idea', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
+            ['postLaunchReview', 'dropped', ['npdReviewDecision', 'npdReviewer'], 'Record the post-launch review decision.'],
+            ['idea', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['shortlisted', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['inDevelopment', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['specsFrozen', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['launchApproved', 'onHold', ['npdReason'], 'Give a reason before placing the idea on hold.'],
+            ['onHold', 'shortlisted', [], ''],
+            ['onHold', 'inDevelopment', [], ''],
+            ['onHold', 'specsFrozen', [], ''],
+            ['onHold', 'launchApproved', [], ''],
             ['shortlisted', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
             ['inDevelopment', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
             ['specsFrozen', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
             ['launchApproved', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
-            ['handedOver', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
-            ['postLaunchReview', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
             ['onHold', 'dropped', ['npdReason'], 'Give a reason before dropping the product.'],
-
-            // Completing the 90-day review requires actuals, a decision and a reviewer.
-            ['postLaunchReview', 'postLaunchReview', ['npdActualSales', 'npdActualMargin', 'npdReturns', 'npdReviewDecision', 'npdReviewer'], 'Record actuals, returns, review decision and reviewer.'],
         ];
 
         $sort = 0;
