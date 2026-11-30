@@ -23,7 +23,9 @@ class V1Dot1Dot3 extends Base
         }
         $workflowId = (string) $workflow['id'];
 
-        $pdo->exec("UPDATE workflow_transition SET deleted = true WHERE workflow_id = " . $pdo->quote($workflowId));
+        $id = $pdo->quote($workflowId);
+        $pdo->exec("UPDATE workflow_transition_rule SET deleted = true WHERE transition_id IN (SELECT id FROM workflow_transition WHERE workflow_id = {$id}) AND deleted = false");
+        $pdo->exec("UPDATE workflow_transition SET deleted = true WHERE workflow_id = {$id} AND deleted = false");
 
         $stages = [];
         foreach ($pdo->query("SELECT id, code, name FROM workflow_stage WHERE workflow_id = " . $pdo->quote($workflowId) . " AND deleted = false") as $row) {
