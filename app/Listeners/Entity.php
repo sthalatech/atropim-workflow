@@ -135,14 +135,6 @@ class Entity extends AbstractListener
         }
     }
 
-    public function beforeRemove(Event $event): void
-    {
-        $entity = $event->getArgument('entity');
-        if ($entity->getEntityType() === 'Action') {
-            (new TransitionAction($this->getContainer()))->beforeRemove($event);
-        }
-    }
-
     public function afterRemove(Event $event): void
     {
         $entity = $event->getArgument('entity');
