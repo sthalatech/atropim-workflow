@@ -11,8 +11,22 @@ final class StateMachine
     public function __construct(
         private readonly mixed $get,
         private readonly mixed $set,
-        private readonly mixed $previous
+        private readonly mixed $previous,
+        private readonly ?string $userId = null
     ) {
+    }
+
+    /**
+     * Runs rules directly, for same-stage transitions (e.g. "Complete review"), which apply() skips
+     * because the stage does not change.
+     *
+     * @param array<int, array<string, mixed>> $rules
+     */
+    public function runRules(array $rules): void
+    {
+        foreach ($rules as $rule) {
+            $this->applyRule($rule);
+        }
     }
 
     /** @param array<int, array<string, mixed>> $definitions */
@@ -117,6 +131,12 @@ final class StateMachine
     {
         if (!is_string($value) || !str_starts_with($value, '$')) {
             return $value;
+        }
+        if ($value === '$now') {
+            return gmdate('Y-m-d H:i:s');
+        }
+        if ($value === '$user') {
+            return $this->userId;
         }
 
         $field = substr($value, 1);

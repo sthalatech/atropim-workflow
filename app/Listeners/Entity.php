@@ -43,11 +43,22 @@ class Entity extends AbstractListener
         $engine = new StateMachine(
             fn (string $field): mixed => $entity->get($field),
             fn (string $field, mixed $value): mixed => $entity->set($field, $value),
-            fn (string $field): mixed => $entity->getFetched($field)
+            fn (string $field): mixed => $entity->getFetched($field),
+            $this->currentUserId()
         );
         foreach ($this->loadDefinitions($entityType) as $definition) {
             $engine->apply([$definition]);
         }
+    }
+
+    private function currentUserId(): ?string
+    {
+        try {
+            $user = $this->getContainer()->get('user');
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return $user && !empty($user->id) ? (string) $user->id : null;
     }
 
     /** @return array<int, array<string, mixed>> */

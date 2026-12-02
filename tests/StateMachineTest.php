@@ -131,6 +131,22 @@ final class StateMachineTest extends TestCase
     }
 
     /** @param array<string, mixed> $values */
+    public function testRunRulesStampsNowAndUser(): void
+    {
+        $values = ['npdStage' => 'postLaunchReview'];
+        $machine = new StateMachine(
+            fn (string $field): mixed => $values[$field] ?? null,
+            function (string $field, mixed $value) use (&$values): void { $values[$field] = $value; },
+            fn (): mixed => 'postLaunchReview',
+            'user-1'
+        );
+        $machine->runRules([['type' => 'setFields', 'fields' => ['completedAt' => '$now', 'completedById' => '$user', 'note' => 'done'], 'message' => '']]);
+
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', $values['completedAt']);
+        self::assertSame('user-1', $values['completedById']);
+        self::assertSame('done', $values['note']);
+    }
+
     private function machine(array &$values, mixed $previousStage): StateMachine
     {
         return new StateMachine(

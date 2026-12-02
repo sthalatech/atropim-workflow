@@ -282,6 +282,13 @@ final class TransitionAction
 
         $this->assertRequiredFields($entityType, $source, (string) ($data['transitionId'] ?? ''), $stageField, $toStage);
 
+        if ((string) $source->get($stageField) === $toStage) {
+            // same-stage transition: the save would change nothing and the state machine skips it,
+            // so apply the transition's setFields rules (e.g. review completed on/by) here
+            $this->applySameStage($entityType, $entityId, (string) ($data['transitionId'] ?? ''));
+            return ['success' => true, 'message' => (string) $row['name']];
+        }
+
         $input = (object) [$stageField => $toStage];
         $service = $this->container->get('serviceFactory')->create($entityType);
         try {
@@ -301,6 +308,29 @@ final class TransitionAction
      * every missing field by its label, instead of core's first raw "'npdOwnerId' is required".
      * The record save still enforces the same rules (StateMachine), this only improves the message.
      */
+    private function applySameStage(string $entityType, string $entityId, string $transitionId): void
+    {
+        $em = $this->container->get('entityManager');
+        $rules = [];
+        foreach ($em->getRepository('WorkflowTransitionRule')
+            ->where(['transitionId' => $transitionId, 'isActive' => true, 'type' => 'setFields'])
+            ->order('sortOrder', 'ASC')->find() as $rule) {
+            $rules[] = ['type' => 'setFields', 'fields' => self::decode($rule->get('fields'), true) ?: [], 'message' => ''];
+        }
+        if (empty($rules)) {
+            return;
+        }
+        $entity = $em->getEntity($entityType, $entityId);
+        $user = $this->container->get('user');
+        (new StateMachine(
+            fn (string $field): mixed => $entity->get($field),
+            fn (string $field, mixed $value): mixed => $entity->set($field, $value),
+            fn (string $field): mixed => $entity->getFetched($field),
+            $user && !empty($user->id) ? (string) $user->id : null
+        ))->runRules($rules);
+        $em->saveEntity($entity);
+    }
+
     private function assertRequiredFields(string $entityType, Entity $entity, string $transitionId, string $stageField, string $toStage): void
     {
         $em = $this->container->get('entityManager');
@@ -355,7 +385,7 @@ final class TransitionAction
         }
 
         // Group the missing fields by where the user finds them on the form: the detail-layout panel for
-        // entity fields, "Attributes › <attribute group>" for attribute fields. Labels come from the same
+        // entity fields, "<attribute panel> section › <attribute group>" for attribute fields. Labels come from the same
         // metadata the form renders, so the message cannot drift from the form.
         $language = $this->container->get('language');
         $panels = $this->panelOfFields($entityType);
@@ -370,12 +400,15 @@ final class TransitionAction
                 $label = $translated !== $field ? $translated : $name;
             }
             if (!empty($defs['attributeId'])) {
-                $section = 'Attributes › ' . ($defs['attributeGroup']['name'] ?? 'Other');
-                $order[$section] = 1000000 + (int) ($defs['attributeGroup']['sortOrder'] ?? 999999);
+                // attribute panel (e.g. "NPD", shown merged with the NPD layout panel) › attribute group
+                $panelName = $this->attributePanelName($entity, $name, $defs);
+                $panelPosition = $this->layoutPositionOfLabel($panels, $panelName) ?? 1000;
+                $section = $panelName . ' section › ' . ($defs['attributeGroup']['name'] ?? 'Other');
+                $order[$section] = $panelPosition * 1000000 + 1 + min(999998, (int) ($defs['attributeGroup']['sortOrder'] ?? 999998));
             } else {
                 [$panel, $position] = $panels[$field] ?? $panels[$name] ?? ['Details', 999];
                 $section = $panel . ' section';
-                $order[$section] = $position;
+                $order[$section] = $position * 1000000;
             }
             $sections[$section][] = (string) $label;
         }
@@ -389,6 +422,40 @@ final class TransitionAction
         $stageLabel = $language->translateOption($toStage, $stageField, $entityType) ?: $toStage;
         $verb = (string) $previousStage === $toStage ? 'Cannot complete' : 'Cannot move to';
         throw new BadRequest(sprintf('%s %s. Fill in — %s.', $verb, $stageLabel, implode('; ', $parts)));
+    }
+
+    private function attributePanelName($entity, string $name, array $defs): string
+    {
+        $panelId = $defs['attributePanelId'] ?? null;
+        if (empty($panelId) && !empty($defs['attributeId'])) {
+            try {
+                $attribute = $this->container->get('entityManager')->getEntity('Attribute', $defs['attributeId']);
+                $panelId = $attribute ? $attribute->get('attributePanelId') : null;
+            } catch (\Throwable $e) {
+                $panelId = null;
+            }
+        }
+        if (!empty($panelId)) {
+            try {
+                $panel = $this->container->get('entityManager')->getEntity('AttributePanel', $panelId);
+                if ($panel && (string) $panel->get('name') !== '') {
+                    return (string) $panel->get('name');
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+        return 'Attributes';
+    }
+
+    /** Position of the layout panel with this label, if any (an attribute panel merged into it shows there). */
+    private function layoutPositionOfLabel(array $panels, string $label): ?int
+    {
+        foreach ($panels as [$panelLabel, $position]) {
+            if ($panelLabel === $label) {
+                return $position;
+            }
+        }
+        return null;
     }
 
     /** @return array<string, array{0:string,1:int}> field name => [translated panel label, panel position] */
