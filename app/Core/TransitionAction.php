@@ -389,8 +389,8 @@ final class TransitionAction
         // metadata the form renders, so the message cannot drift from the form.
         $language = $this->container->get('language');
         $panels = $this->panelOfFields($entityType);
-        $sections = [];
-        $order = [];
+        // panel => [order, [group => [order, labels]]]; group '' = the panel's own fields
+        $byPanel = [];
         foreach (array_keys($missing) as $name) {
             $field = preg_replace('/Id$/', '', $name);
             $defs = $entity->entityDefs['fields'][$name] ?? $entity->entityDefs['fields'][$field] ?? [];
@@ -400,28 +400,35 @@ final class TransitionAction
                 $label = $translated !== $field ? $translated : $name;
             }
             if (!empty($defs['attributeId'])) {
-                // attribute panel (e.g. "NPD", shown merged with the NPD layout panel) › attribute group
-                $panelName = $this->attributePanelName($entity, $name, $defs);
-                $panelPosition = $this->layoutPositionOfLabel($panels, $panelName) ?? 1000;
-                $section = $panelName . ' section › ' . ($defs['attributeGroup']['name'] ?? 'Other');
-                $order[$section] = $panelPosition * 1000000 + 1 + min(999998, (int) ($defs['attributeGroup']['sortOrder'] ?? 999998));
+                // attribute panel (e.g. "NPD", shown merged with the NPD layout panel), then attribute group
+                $panel = $this->attributePanelName($entity, $name, $defs);
+                $panelOrder = $this->layoutPositionOfLabel($panels, $panel) ?? 1000;
+                $group = (string) ($defs['attributeGroup']['name'] ?? 'Other');
+                $groupOrder = 1 + (int) ($defs['attributeGroup']['sortOrder'] ?? 999999);
             } else {
-                [$panel, $position] = $panels[$field] ?? $panels[$name] ?? ['Details', 999];
-                $section = $panel . ' section';
-                $order[$section] = $position * 1000000;
+                [$panel, $panelOrder] = $panels[$field] ?? $panels[$name] ?? ['Details', 999];
+                $group = '';
+                $groupOrder = 0;
             }
-            $sections[$section][] = (string) $label;
+            $byPanel[$panel][0] = $panelOrder;
+            $byPanel[$panel][1][$group][0] = $groupOrder;
+            $byPanel[$panel][1][$group][1][] = (string) $label;
         }
-        // same order as on the form: layout panels first, then attribute groups by their sort order
-        uksort($sections, fn ($a, $b) => $order[$a] <=> $order[$b]);
 
-        $parts = [];
-        foreach ($sections as $section => $labels) {
-            $parts[] = $section . ': ' . implode(', ', $labels);
+        // same order as on the form: panels by position, the panel's own fields first, then groups by sort order
+        uasort($byPanel, fn ($a, $b) => $a[0] <=> $b[0]);
+        $sentences = [];
+        foreach ($byPanel as $panel => [, $groups]) {
+            uasort($groups, fn ($a, $b) => $a[0] <=> $b[0]);
+            $parts = [];
+            foreach ($groups as $group => [, $labels]) {
+                $parts[] = ($group === '' ? '' : $group . ': ') . implode(', ', $labels);
+            }
+            $sentences[] = sprintf('Fill in the %s section — %s.', $panel, implode('; ', $parts));
         }
         $stageLabel = $language->translateOption($toStage, $stageField, $entityType) ?: $toStage;
         $verb = (string) $previousStage === $toStage ? 'Cannot complete' : 'Cannot move to';
-        throw new BadRequest(sprintf('%s %s. Fill in — %s.', $verb, $stageLabel, implode('; ', $parts)));
+        throw new BadRequest(sprintf('%s %s. %s', $verb, $stageLabel, implode(' ', $sentences)));
     }
 
     private function attributePanelName($entity, string $name, array $defs): string

@@ -14,7 +14,7 @@ use Workflow\Core\TransitionAction;
  *    the button is only shown for the saved stage, via the resume-field condition added by seed()).
  *  - "Complete review" stamps who completed the review and when (npd-fields v2 fields).
  *  - NPD attributes moved to the "NPD" attribute panel (shown in the NPD section): rule messages say
- *    "NPD section › <group>" instead of "Attributes › <group>".
+ *    "fill in the NPD section — Owner; NPD Identity: NPD Year" (section named once).
  */
 class V1Dot1Dot20 extends Base
 {
@@ -83,8 +83,19 @@ class V1Dot1Dot20 extends Base
             }
         }
 
-        $pdo->exec("UPDATE workflow_transition_rule SET message = REPLACE(message, 'Attributes › NPD ', 'NPD section › NPD ')
-                    WHERE deleted = false AND message LIKE '%Attributes › NPD %'");
+        // NPD attributes now sit in the NPD section: name the section once, then its groups
+        $rules = $pdo->query("SELECT id, message FROM workflow_transition_rule WHERE deleted = false AND message LIKE '%NPD%'")->fetchAll(\PDO::FETCH_ASSOC);
+        $update = $pdo->prepare('UPDATE workflow_transition_rule SET message = :m WHERE id = :id');
+        foreach ($rules as $rule) {
+            $message = str_replace(
+                ['fill in Attributes › NPD ', 'fill in NPD section › NPD ', 'fill in NPD section: ', '; Attributes › NPD ', '; NPD section › NPD '],
+                ['fill in the NPD section — NPD ', 'fill in the NPD section — NPD ', 'fill in the NPD section — ', '; NPD ', '; NPD '],
+                (string) $rule['message']
+            );
+            if ($message !== $rule['message']) {
+                $update->execute([':m' => $message, ':id' => $rule['id']]);
+            }
+        }
 
         // regenerate the buttons from the active transitions
         $transitions = $pdo->prepare('SELECT id, from_stage_id, to_stage_id, button_label FROM workflow_transition WHERE workflow_id = :w AND deleted = false AND is_active = true ORDER BY sort_order');
