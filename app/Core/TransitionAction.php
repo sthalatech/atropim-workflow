@@ -307,27 +307,26 @@ final class TransitionAction
         if (method_exists($em, 'getAttributeFieldConverter')) {
             $em->getAttributeFieldConverter()->putAttributesToEntity($entity);
         }
-        $rules = $em->getRepository('WorkflowTransitionRule')
-            ->where(['transitionId' => $transitionId, 'isActive' => true, 'type' => 'requireFields'])
-            ->order('sortOrder', 'ASC')
-            ->find();
-
-        $language = $this->container->get('language');
-        $messages = [];
-        $missing = [];
-        $label = function (string $name) use ($entity, $language, $entityType): string {
-            $field = preg_replace('/Id$/', '', $name);
-            $label = $entity->entityDefs['fields'][$name]['label'] ?? $entity->entityDefs['fields'][$field]['label'] ?? null;
-            if (empty($label)) {
-                $translated = $language->translate($field, 'fields', $entityType);
-                $label = $translated !== $field ? $translated : $name;
-            }
-            return (string) $label;
-        };
         $isEmpty = fn ($value): bool => $value === null || $value === '' || $value === [];
+        $valueOf = fn (string $name) => $entity->has($name) || $entity->hasAttribute($name) ? $entity->get($name) : null;
 
-        // Fields whose own conditional "required" becomes true in the target stage (core would reject the save
-        // with a raw "'xId' is required"); evaluated on the entity as it will be after the transition.
+        $missing = []; // field name => true, in rule order
+        if ($transitionId !== '') {
+            $rules = $em->getRepository('WorkflowTransitionRule')
+                ->where(['transitionId' => $transitionId, 'isActive' => true, 'type' => 'requireFields'])
+                ->order('sortOrder', 'ASC')
+                ->find();
+            foreach ($rules as $rule) {
+                foreach (self::decode($rule->get('fields'), true) ?: [] as $name) {
+                    if ($isEmpty($valueOf((string) $name))) {
+                        $missing[(string) $name] = true;
+                    }
+                }
+            }
+        }
+
+        // Fields whose own conditional "required" becomes true in the target stage (core would otherwise reject
+        // the save with a raw "'xId' is required"); evaluated on the entity as it will be after the transition.
         $previousStage = $entity->get($stageField);
         $entity->set($stageField, $toStage);
         try {
@@ -343,34 +342,76 @@ final class TransitionAction
                 } catch (\Throwable $e) {
                     continue;
                 }
-                if ($required && $isEmpty($entity->has($name) || $entity->hasAttribute($name) ? $entity->get($name) : null)) {
-                    $missing[$label($name)] = true;
+                if ($required && $isEmpty($valueOf($name))) {
+                    $missing[$name] = true;
                 }
             }
         } finally {
             $entity->set($stageField, $previousStage);
         }
 
-        $rules = $transitionId === '' ? [] : $rules;
-        foreach ($rules as $rule) {
-            $ruleMissing = false;
-            foreach (self::decode($rule->get('fields'), true) ?: [] as $name) {
-                $name = (string) $name;
-                $value = $entity->has($name) || $entity->hasAttribute($name) ? $entity->get($name) : null;
-                if (!$isEmpty($value)) {
-                    continue;
-                }
-                $ruleMissing = true;
-                $missing[$label($name)] = true;
-            }
-            if ($ruleMissing && (string) $rule->get('message') !== '') {
-                $messages[] = rtrim((string) $rule->get('message'), '. ') . '.';
-            }
+        if (empty($missing)) {
+            return;
         }
 
-        if (!empty($missing)) {
-            $intro = $messages ? implode(' ', array_unique($messages)) : 'Complete the required fields before this step.';
-            throw new BadRequest($intro . ' Missing: ' . implode(', ', array_keys($missing)) . '.');
+        // Group the missing fields by where the user finds them on the form: the detail-layout panel for
+        // entity fields, "Attributes › <attribute group>" for attribute fields. Labels come from the same
+        // metadata the form renders, so the message cannot drift from the form.
+        $language = $this->container->get('language');
+        $panels = $this->panelOfFields($entityType);
+        $sections = [];
+        $order = [];
+        foreach (array_keys($missing) as $name) {
+            $field = preg_replace('/Id$/', '', $name);
+            $defs = $entity->entityDefs['fields'][$name] ?? $entity->entityDefs['fields'][$field] ?? [];
+            $label = $defs['label'] ?? null;
+            if (empty($label)) {
+                $translated = $language->translate($field, 'fields', $entityType);
+                $label = $translated !== $field ? $translated : $name;
+            }
+            if (!empty($defs['attributeId'])) {
+                $section = 'Attributes › ' . ($defs['attributeGroup']['name'] ?? 'Other');
+                $order[$section] = 1000000 + (int) ($defs['attributeGroup']['sortOrder'] ?? 999999);
+            } else {
+                [$panel, $position] = $panels[$field] ?? $panels[$name] ?? ['Details', 999];
+                $section = $panel . ' section';
+                $order[$section] = $position;
+            }
+            $sections[$section][] = (string) $label;
         }
+        // same order as on the form: layout panels first, then attribute groups by their sort order
+        uksort($sections, fn ($a, $b) => $order[$a] <=> $order[$b]);
+
+        $parts = [];
+        foreach ($sections as $section => $labels) {
+            $parts[] = $section . ': ' . implode(', ', $labels);
+        }
+        $stageLabel = $language->translateOption($toStage, $stageField, $entityType) ?: $toStage;
+        $verb = (string) $previousStage === $toStage ? 'Cannot complete' : 'Cannot move to';
+        throw new BadRequest(sprintf('%s %s. Fill in — %s.', $verb, $stageLabel, implode('; ', $parts)));
+    }
+
+    /** @return array<string, array{0:string,1:int}> field name => [translated panel label, panel position] */
+    private function panelOfFields(string $entityType): array
+    {
+        $result = [];
+        try {
+            $layout = $this->container->get('layoutManager')->get($entityType, 'detail')['layout'] ?? [];
+        } catch (\Throwable $e) {
+            return $result;
+        }
+        $language = $this->container->get('language');
+        foreach (array_values($layout) as $position => $panel) {
+            $label = (string) ($panel['label'] ?? '');
+            $label = $label !== '' ? $language->translate($label, 'labels', $entityType) : 'Details';
+            foreach ($panel['rows'] ?? [] as $row) {
+                foreach ((array) $row as $cell) {
+                    if (is_array($cell) && !empty($cell['name'])) {
+                        $result[(string) $cell['name']] ??= [$label, $position];
+                    }
+                }
+            }
+        }
+        return $result;
     }
 }
