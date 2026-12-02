@@ -118,6 +118,9 @@ class Entity extends AbstractListener
                 'name' => (string) $workflow->get('name'),
                 'stageField' => (string) $workflow->get('stageField'),
                 'resumeStageField' => (string) ($workflow->get('resumeStageField') ?? ''),
+                'holdStage' => (string) ($workflow->get('holdStage') ?? ''),
+                'restartStage' => (string) ($workflow->get('restartStage') ?? ''),
+                'dropStage' => (string) ($workflow->get('dropStage') ?? ''),
                 'initialStage' => $initialStage,
                 'transitions' => $transitions,
             ];

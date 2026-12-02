@@ -22,7 +22,17 @@
         {
           "name": "resumeStageField"
         },
-        false
+        {
+          "name": "holdStage"
+        }
+      ],
+      [
+        {
+          "name": "restartStage"
+        },
+        {
+          "name": "dropStage"
+        }
       ],
       [
         {

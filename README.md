@@ -18,18 +18,22 @@ A small state-machine workflow module for AtroCore / AtroPIM. Workflows are data
 }
 ```
 
-Run `php composer.phar update` from the AtroPIM root as the web-server user. Administration → Tools has four entries: Workflow Definitions, Workflow Stages, Workflow Transitions, and Transition Rules.
+Run `php composer.phar update` from the AtroPIM root as the web-server user. On first install the module runs all its migrations once (`Workflow\Event::afterInstall`), which seeds the bundled NPD flow; on later updates core runs only the new migrations. Administration → Tools has four entries: Workflow Definitions, Workflow Stages, Workflow Transitions, and Transition Rules.
 
 Each active transition is exposed as a native record-action button whose visibility is conditional on the record's current stage. Set `Workflow Transition → Button Label` to customize it; the migration supplies sensible NPD labels. Saving a Workflow, Stage, Transition, or Transition Rule automatically resynchronizes its generated buttons. Generated actions are reserved: they cannot be created or edited as ordinary Action records. If one is deleted, the next workflow-definition save regenerates it. Disabling or deleting a workflow deactivates its buttons; cached stale buttons are also rejected at execution time. Clicking a button updates the stage through the standard record service, so workflow guards and AtroPIM field validation still run and their errors are displayed normally.
 
 ## Model
 
-- **Workflow**: target `entityType`, `stageField`, active flag, sort order.
+- **Workflow**: target `entityType`, `stageField`, active flag, sort order, and optional hold settings:
+  - `resumeStageField`: field that stores the stage a record was in before it was put on hold.
+  - `holdStage`: stage code meaning "paused". Entering it saves the previous stage; leaving it is only allowed back to that saved stage (the **Resume** button), to `restartStage`, or to `dropStage`.
+  - `restartStage` / `dropStage`: stage codes a held record may restart at or be dropped to.
+  Leave `holdStage` empty for a workflow without hold/resume; the engine has no built-in stage codes.
 - **Workflow Stage**: `code` must equal the value stored by the target stage field.
 - **Workflow Transition**: explicit `fromStage → toStage` and optional `buttonLabel`; any unlisted change is rejected before save.
 - **Transition Rule**: `requireFields` (list of field names + error message) or `setFields` (field → value map).
 
-Rule values beginning with `$` copy another field. Use `$@field` for the previous persisted value. Rules execute in `sortOrder`. The listener uses the target entity's previous persisted stage, so a stage change and its gate payload are evaluated consistently in one save.
+Transitions without a Button Label get a generic label from the stage names and hold settings ("Move to Shortlisted", "Put on hold", "Resume", "Drop", "Restart at Idea", "Complete Post-launch review" for a same-stage transition). Rule values `$now` and `$user` set the current time and user. Other rule values beginning with `$` copy another field. Use `$@field` for the previous persisted value. Rules execute in `sortOrder`. The listener uses the target entity's previous persisted stage, so a stage change and its gate payload are evaluated consistently in one save.
 
 ## Bundled NPD flow
 
@@ -46,7 +50,7 @@ It also seeds `onHold` and `dropped` paths from every active stage, each requiri
 - Post-launch review: actual sales/margin, returns, decision, reviewer.
 - On hold / Dropped: reason.
 
-Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in [atropim-catalog](https://github.com/sthalatech/atropim-catalog) (`docs/npd.md`), which defines the NPD fields. A product moved to On hold records its previous stage in `npdStageBeforeHold`; the **Resume** button (V1.1.20) moves it back to that stage. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
+Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in [atropim-catalog](https://github.com/sthalatech/atropim-catalog) (`docs/npd.md`), which defines the NPD fields. The NPD flow's hold settings (V1.1.21) are `holdStage = onHold`, `restartStage = idea`, `dropStage = dropped`, `resumeStageField = npdStageBeforeHold`. A product moved to On hold records its previous stage in `npdStageBeforeHold`; the **Resume** button (V1.1.20) moves it back to that stage. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
 
 ## Design
 

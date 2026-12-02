@@ -36,6 +36,10 @@ final class StateMachine
             $field = (string) $definition['stageField'];
             $resumeField = (string) ($definition['resumeStageField'] ?? '');
             $resumeField = $resumeField !== '' ? $resumeField : null;
+            // stage roles are workflow settings (empty = role not used)
+            $hold = (string) ($definition['holdStage'] ?? '');
+            $restart = (string) ($definition['restartStage'] ?? '');
+            $drop = (string) ($definition['dropStage'] ?? '');
             $from = $this->previous($field);
             $to = ($this->get)($field);
 
@@ -58,11 +62,18 @@ final class StateMachine
                 continue;
             }
 
-            $restartFromHold = $from === 'onHold' && $to === 'idea';
-            if ($from === 'onHold' && $resumeField !== null && !$restartFromHold && $to !== 'dropped') {
+            $isHold = $hold !== '' && $from === $hold;
+            $restartFromHold = $isHold && $restart !== '' && $to === $restart;
+            $dropFromHold = $isHold && $drop !== '' && $to === $drop;
+            if ($isHold && $resumeField !== null && !$restartFromHold && !$dropFromHold) {
                 $resumeStage = ($this->get)($resumeField);
                 if ($resumeStage === null || $resumeStage === '' || $to !== $resumeStage) {
-                    throw new BadRequest('A held product can only return to its saved pre-hold stage, restart at Idea, or be dropped.');
+                    $exits = array_filter([
+                        $resumeStage ? 'return to its saved stage (' . self::label((string) $resumeStage) . ')' : null,
+                        $restart !== '' ? 'restart at ' . self::label($restart) : null,
+                        $drop !== '' ? 'be dropped' : null,
+                    ]);
+                    throw new BadRequest(sprintf('A record in %s can only %s.', self::label($hold), self::joinOr($exits)));
                 }
                 ($this->set)($resumeField, null);
                 continue;
@@ -89,7 +100,7 @@ final class StateMachine
                 foreach ($transition['rules'] as $rule) {
                     $this->applyRule($rule);
                 }
-                if ($resumeField !== null && $to === 'onHold') {
+                if ($resumeField !== null && $hold !== '' && $to === $hold) {
                     ($this->set)($resumeField, $from);
                 }
                 if ($restartFromHold && $resumeField !== null) {
@@ -106,6 +117,18 @@ final class StateMachine
                 ));
             }
         }
+    }
+
+    /** @param array<int, string> $parts */
+    private static function joinOr(array $parts): string
+    {
+        $parts = array_values($parts);
+        if (count($parts) <= 1) {
+            return $parts[0] ?? 'stay';
+        }
+        $last = array_pop($parts);
+
+        return implode(', ', $parts) . ' or ' . $last;
     }
 
     private function applyRule(array $rule): void

@@ -71,9 +71,34 @@ final class TransitionActionTest extends TestCase
         ]);
         foreach ($pdo->actions as $action) {
             $conditions = json_decode($action['conditions'], true);
-            self::assertCount(1, $conditions);
-            self::assertSame('idea', $conditions[0]['value']);
+            self::assertCount(1, $conditions); // only "stage = from", no saved-stage condition
+            self::assertSame('idea', json_decode($action['data'], true)['toStage']);
         }
+    }
+
+    public function testNoResumeConditionWithoutHoldStageSetting(): void
+    {
+        $pdo = new FakePdo();
+        $pdo->roles = null; // before migration 1.1.21: no role columns
+        TransitionAction::seed($pdo, 'flow1', 'Product', 'npdStage', 'npdStageBeforeHold', [
+            't1' => ['from' => 'onHold', 'to' => 'shortlisted', 'label' => 'Resume'],
+        ]);
+        self::assertCount(1, json_decode($pdo->actions[0]['conditions'], true));
+    }
+
+    public function testResumeConditionFollowsConfiguredHoldStage(): void
+    {
+        $pdo = new FakePdo();
+        $pdo->roles = ['hold_stage' => 'paused', 'restart_stage' => 'draft', 'drop_stage' => 'cancelled'];
+        TransitionAction::seed($pdo, 'flow1', 'Doc', 'stage', 'resume', [
+            't1' => ['from' => 'paused', 'to' => 'review', 'label' => 'Resume'],
+            't2' => ['from' => 'paused', 'to' => 'draft', 'label' => 'Restart'],
+            't3' => ['from' => 'onHold', 'to' => 'review', 'label' => 'Move'],
+        ]);
+        $count = fn (int $i): int => count(json_decode($pdo->actions[$i]['conditions'], true));
+        self::assertSame(2, $count(0));
+        self::assertSame(1, $count(1));
+        self::assertSame(1, $count(2));
     }
 }
 
@@ -81,6 +106,8 @@ final class FakePdo extends \PDO
 {
     /** @var array<int, array<string, mixed>> */
     public array $actions = [];
+    /** workflow stage roles returned for any workflow; null = columns do not exist (pre-1.1.21) */
+    public ?array $roles = ['hold_stage' => 'onHold', 'restart_stage' => 'idea', 'drop_stage' => 'dropped'];
     private mixed $statement = null;
     /** @var array<string, mixed> */
     private array $params = [];
@@ -128,7 +155,12 @@ final class FakePdo extends \PDO
             return;
         }
         if (str_starts_with($query, 'INSERT INTO action')) {
-            $this->actions[] = $this->params;
+            // keep the bound ':name' keys and add plain 'name' keys, like a fetched row
+            $row = $this->params;
+            foreach ($this->params as $key => $value) {
+                $row[ltrim((string) $key, ':')] = $value;
+            }
+            $this->actions[] = $row;
         }
     }
 
@@ -172,6 +204,17 @@ final class FakeStatement extends \PDOStatement
 
     public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
     {
+        if (str_contains($this->query, 'information_schema.columns')) {
+            return $this->db->roles === null ? [] : array_keys($this->db->roles);
+        }
         return $this->db->selectedIds();
+    }
+
+    public function fetch(int $mode = \PDO::FETCH_DEFAULT, int $cursorOrientation = \PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if (str_starts_with($this->query, 'SELECT hold_stage')) {
+            return $this->db->roles ?? false;
+        }
+        return false;
     }
 }

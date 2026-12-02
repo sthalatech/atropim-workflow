@@ -8,6 +8,14 @@
     "sortOrder": "Sort Order",
     "stages": "Stages",
     "transitions": "Transitions",
-    "resumeStageField": "Resume Stage Field"
+    "resumeStageField": "Resume Stage Field",
+    "holdStage": "Hold Stage",
+    "restartStage": "Restart Stage",
+    "dropStage": "Drop Stage"
+  },
+  "tooltips": {
+    "holdStage": "Stage code meaning \"paused\" (e.g. onHold). Entering it saves the previous stage in the Resume Stage Field; leaving it is only allowed back to that saved stage, to the Restart Stage, or to the Drop Stage.",
+    "restartStage": "Stage code a held or dropped record can restart at (e.g. idea). Restarting clears the saved pre-hold stage.",
+    "dropStage": "Stage code meaning \"abandoned\" (e.g. dropped). A held record can always be dropped."
   }
 }

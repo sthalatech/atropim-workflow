@@ -87,9 +87,12 @@ final class TransitionAction
             $disable->execute([':id' => $id]);
         }
 
+        $roles = self::stageRoles($pdo, $workflowId);
         foreach ($paths as $transitionId => $path) {
             $conditions = [['type' => 'equals', 'attribute' => $stageField, 'value' => $path['from']]];
-            if ($path['from'] === 'onHold' && $resumeField !== '' && !in_array($path['to'], ['dropped', 'idea'], true)) {
+            // leaving the hold stage: the "resume" button for stage X only shows when X is the saved pre-hold stage
+            if ($roles['hold'] !== '' && $path['from'] === $roles['hold'] && $resumeField !== ''
+                && !in_array($path['to'], array_filter([$roles['restart'], $roles['drop']]), true)) {
                 $conditions[] = ['type' => 'equals', 'attribute' => $resumeField, 'value' => $path['to']];
             }
             $data = [
@@ -153,12 +156,15 @@ final class TransitionAction
             return;
         }
 
-        $stageQuery = $pdo->prepare('SELECT id, code FROM workflow_stage WHERE workflow_id = :workflow AND deleted = false');
+        $stageQuery = $pdo->prepare('SELECT id, code, name FROM workflow_stage WHERE workflow_id = :workflow AND deleted = false');
         $stageQuery->execute([':workflow' => $workflowId]);
         $stages = [];
+        $names = [];
         foreach ($stageQuery->fetchAll(\PDO::FETCH_ASSOC) as $stage) {
             $stages[(string) $stage['id']] = (string) $stage['code'];
+            $names[(string) $stage['code']] = (string) ($stage['name'] ?: $stage['code']);
         }
+        $roles = self::stageRoles($pdo, $workflowId);
 
         $transitionQuery = $pdo->prepare(
             'SELECT * FROM workflow_transition WHERE workflow_id = :workflow AND deleted = false AND is_active = true ORDER BY sort_order'
@@ -173,7 +179,7 @@ final class TransitionAction
             }
             $label = trim((string) ($transition['button_label'] ?? ''));
             if ($label === '') {
-                $label = self::defaultLabel($from, $to);
+                $label = self::defaultLabel($from, $to, $roles, $names);
             }
             $paths[(string) $transition['id']] = ['from' => $from, 'to' => $to, 'label' => $label];
         }
@@ -195,19 +201,48 @@ final class TransitionAction
         $statement->execute([':id' => $id]);
     }
 
-    private static function defaultLabel(string $from, string $to): string
+    /**
+     * Hold / restart / drop stage codes of a workflow ('' = not used). Reads the columns only if they exist,
+     * so migrations older than 1.1.21 (which seed before the columns are added) still work.
+     *
+     * @return array{hold:string,restart:string,drop:string}
+     */
+    public static function stageRoles(\PDO $pdo, string $workflowId): array
     {
-        return match ($to) {
-            'shortlisted' => 'Shortlist',
-            'inDevelopment' => 'Start development',
-            'specsFrozen' => 'Freeze specs',
-            'launchApproved' => 'Approve launch',
-            'handedOver' => 'Hand over',
-            'postLaunchReview' => $from === 'postLaunchReview' ? 'Complete review' : 'Start review',
-            'onHold' => 'Put on hold',
-            'dropped' => 'Drop',
-            'idea' => $from === 'onHold' || $from === 'dropped' ? 'Restart idea' : 'Move to idea',
-            default => 'Move to ' . $to,
+        $roles = ['hold' => '', 'restart' => '', 'drop' => ''];
+        $columnQuery = $pdo->prepare("SELECT column_name FROM information_schema.columns WHERE table_name = 'workflow' AND column_name IN ('hold_stage', 'restart_stage', 'drop_stage')");
+        $columnQuery->execute();
+        $columns = $columnQuery->fetchAll(\PDO::FETCH_COLUMN);
+        if (count($columns) < 3) {
+            return $roles;
+        }
+        $query = $pdo->prepare('SELECT hold_stage, restart_stage, drop_stage FROM workflow WHERE id = :id');
+        $query->execute([':id' => $workflowId]);
+        $row = $query->fetch(\PDO::FETCH_ASSOC) ?: [];
+
+        return [
+            'hold' => trim((string) ($row['hold_stage'] ?? '')),
+            'restart' => trim((string) ($row['restart_stage'] ?? '')),
+            'drop' => trim((string) ($row['drop_stage'] ?? '')),
+        ];
+    }
+
+    /**
+     * Label for a transition without a Button Label. Generic: uses the workflow's stage roles and stage names.
+     *
+     * @param array{hold:string,restart:string,drop:string} $roles
+     * @param array<string, string> $names stage code => stage name
+     */
+    private static function defaultLabel(string $from, string $to, array $roles, array $names): string
+    {
+        $name = $names[$to] ?? $to;
+        return match (true) {
+            $from === $to => 'Complete ' . $name,
+            $roles['hold'] !== '' && $to === $roles['hold'] => 'Put on hold',
+            $roles['drop'] !== '' && $to === $roles['drop'] => 'Drop',
+            $roles['hold'] !== '' && $from === $roles['hold'] && $to !== $roles['restart'] => 'Resume',
+            $roles['restart'] !== '' && $to === $roles['restart'] && in_array($from, [$roles['hold'], $roles['drop']], true) => 'Restart at ' . $name,
+            default => 'Move to ' . $name,
         };
     }
 

@@ -147,6 +147,40 @@ final class StateMachineTest extends TestCase
         self::assertSame('done', $values['note']);
     }
 
+    public function testHoldRolesAreSettingsNotStageCodes(): void
+    {
+        // a non-NPD workflow: "paused" holds, "draft" restarts, "cancelled" drops
+        $definition = [
+            'name' => 'Other', 'stageField' => 'stage', 'resumeStageField' => 'resume', 'initialStage' => 'draft',
+            'holdStage' => 'paused', 'restartStage' => 'draft', 'dropStage' => 'cancelled',
+            'transitions' => [
+                ['fromStage' => 'review', 'toStage' => 'paused', 'rules' => []],
+                ['fromStage' => 'paused', 'toStage' => 'review', 'rules' => []],
+            ],
+        ];
+        $values = ['stage' => 'paused', 'resume' => null];
+        $this->machine($values, 'review')->apply([$definition]);
+        self::assertSame('review', $values['resume']);
+
+        $values['stage'] = 'review';
+        $this->machine($values, 'paused')->apply([$definition]);
+        self::assertNull($values['resume']);
+
+        $values = ['stage' => 'published', 'resume' => 'review'];
+        $this->expectExceptionMessage('A record in paused can only return to its saved stage (review), restart at draft or be dropped.');
+        $this->machine($values, 'paused')->apply([$definition]);
+    }
+
+    public function testWithoutHoldStageOnHoldIsAnOrdinaryStage(): void
+    {
+        $definition = $this->definition([['fromStage' => 'onHold', 'toStage' => 'specsFrozen', 'rules' => []]]);
+        $definition['resumeStageField'] = 'resume';
+        $definition['holdStage'] = '';
+        $values = ['stage' => 'specsFrozen', 'resume' => 'shortlisted'];
+        $this->machine($values, 'onHold')->apply([$definition]);
+        self::assertSame('specsFrozen', $values['stage']);
+    }
+
     private function machine(array &$values, mixed $previousStage): StateMachine
     {
         return new StateMachine(
@@ -163,6 +197,9 @@ final class StateMachineTest extends TestCase
             'name' => 'NPD',
             'stageField' => 'stage',
             'resumeStageField' => null,
+            'holdStage' => 'onHold',
+            'restartStage' => 'idea',
+            'dropStage' => 'dropped',
             'initialStage' => 'idea',
             'transitions' => $transitions,
         ];

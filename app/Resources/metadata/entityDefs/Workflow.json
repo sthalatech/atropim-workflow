@@ -57,6 +57,21 @@
     "resumeStageField": {
       "type": "varchar",
       "trim": true
+    },
+    "holdStage": {
+      "type": "varchar",
+      "trim": true,
+      "tooltip": true
+    },
+    "restartStage": {
+      "type": "varchar",
+      "trim": true,
+      "tooltip": true
+    },
+    "dropStage": {
+      "type": "varchar",
+      "trim": true,
+      "tooltip": true
     }
   },
   "links": {
