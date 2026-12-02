@@ -280,10 +280,97 @@ final class TransitionAction
             throw new BadRequest('Invalid transition action.');
         }
 
+        $this->assertRequiredFields($entityType, $source, (string) ($data['transitionId'] ?? ''), $stageField, $toStage);
+
         $input = (object) [$stageField => $toStage];
         $service = $this->container->get('serviceFactory')->create($entityType);
-        $service->updateEntity($entityId, $input);
+        try {
+            $service->updateEntity($entityId, $input);
+        } catch (\Atro\Core\Exceptions\NotModified $e) {
+            // same-stage transitions (e.g. "Complete review") change nothing; their checks already passed above
+            if ((string) $source->get($stageField) !== $toStage) {
+                throw $e;
+            }
+        }
 
         return ['success' => true, 'message' => (string) $row['name']];
+    }
+
+    /**
+     * Checks the transition's requireFields rules before saving, so the user gets the rule's message plus
+     * every missing field by its label, instead of core's first raw "'npdOwnerId' is required".
+     * The record save still enforces the same rules (StateMachine), this only improves the message.
+     */
+    private function assertRequiredFields(string $entityType, Entity $entity, string $transitionId, string $stageField, string $toStage): void
+    {
+        $em = $this->container->get('entityManager');
+        if (method_exists($em, 'getAttributeFieldConverter')) {
+            $em->getAttributeFieldConverter()->putAttributesToEntity($entity);
+        }
+        $rules = $em->getRepository('WorkflowTransitionRule')
+            ->where(['transitionId' => $transitionId, 'isActive' => true, 'type' => 'requireFields'])
+            ->order('sortOrder', 'ASC')
+            ->find();
+
+        $language = $this->container->get('language');
+        $messages = [];
+        $missing = [];
+        $label = function (string $name) use ($entity, $language, $entityType): string {
+            $field = preg_replace('/Id$/', '', $name);
+            $label = $entity->entityDefs['fields'][$name]['label'] ?? $entity->entityDefs['fields'][$field]['label'] ?? null;
+            if (empty($label)) {
+                $translated = $language->translate($field, 'fields', $entityType);
+                $label = $translated !== $field ? $translated : $name;
+            }
+            return (string) $label;
+        };
+        $isEmpty = fn ($value): bool => $value === null || $value === '' || $value === [];
+
+        // Fields whose own conditional "required" becomes true in the target stage (core would reject the save
+        // with a raw "'xId' is required"); evaluated on the entity as it will be after the transition.
+        $previousStage = $entity->get($stageField);
+        $entity->set($stageField, $toStage);
+        try {
+            $fieldDefs = array_merge($this->container->get('metadata')->get(['entityDefs', $entityType, 'fields'], []), $entity->entityDefs['fields'] ?? []);
+            foreach ($fieldDefs as $field => $defs) {
+                $group = $defs['conditionalProperties']['required']['conditionGroup'] ?? null;
+                if (empty($group) || !empty($defs['required'])) {
+                    continue;
+                }
+                $name = in_array($defs['type'] ?? '', ['link', 'file'], true) ? $field . 'Id' : $field;
+                try {
+                    $required = Condition::isCheck(Condition::prepare($entity, $group)) === true;
+                } catch (\Throwable $e) {
+                    continue;
+                }
+                if ($required && $isEmpty($entity->has($name) || $entity->hasAttribute($name) ? $entity->get($name) : null)) {
+                    $missing[$label($name)] = true;
+                }
+            }
+        } finally {
+            $entity->set($stageField, $previousStage);
+        }
+
+        $rules = $transitionId === '' ? [] : $rules;
+        foreach ($rules as $rule) {
+            $ruleMissing = false;
+            foreach (self::decode($rule->get('fields'), true) ?: [] as $name) {
+                $name = (string) $name;
+                $value = $entity->has($name) || $entity->hasAttribute($name) ? $entity->get($name) : null;
+                if (!$isEmpty($value)) {
+                    continue;
+                }
+                $ruleMissing = true;
+                $missing[$label($name)] = true;
+            }
+            if ($ruleMissing && (string) $rule->get('message') !== '') {
+                $messages[] = rtrim((string) $rule->get('message'), '. ') . '.';
+            }
+        }
+
+        if (!empty($missing)) {
+            $intro = $messages ? implode(' ', array_unique($messages)) : 'Complete the required fields before this step.';
+            throw new BadRequest($intro . ' Missing: ' . implode(', ', array_keys($missing)) . '.');
+        }
     }
 }
