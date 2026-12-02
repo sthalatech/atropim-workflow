@@ -52,6 +52,14 @@ It also seeds `onHold` and `dropped` paths from every active stage, each requiri
 
 Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in [atropim-catalog](https://github.com/sthalatech/atropim-catalog) (`docs/npd.md`), which defines the NPD fields. The NPD flow's hold settings (V1.1.21) are `holdStage = onHold`, `restartStage = idea`, `dropStage = dropped`, `resumeStageField = npdStageBeforeHold`. A product moved to On hold records its previous stage in `npdStageBeforeHold`; the **Resume** button (V1.1.20) moves it back to that stage. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
 
+## AI agents
+
+Agents can run transitions through the [AtroPIM MCP server](https://github.com/sthalatech/atropim-mcpserver):
+its `list_record_actions` and `run_record_action` tools expose the same buttons, with the same guards.
+[`skills/atropim-workflow/SKILL.md`](skills/atropim-workflow/SKILL.md) is an [Agent Skill](https://agentskills.io)
+that teaches an agent the process: pick the transition, fill gate fields from the error message, hold and resume.
+For clients without skill support, paste its body into the agent's instructions.
+
 ## Design
 
 - Four native entities, one native action type, and one transition endpoint; no core overrides and no NPD logic in PHP.
