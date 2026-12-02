@@ -9,9 +9,9 @@ use Atro\Core\Utils\IdGenerator;
 
 /**
  * NPD Product Flow: rule messages name the form sections where the fields are (NPD section and the
- * NPD attribute groups of npd-fields v2), instead of process wording such as "Freeze specifications".
+ * NPD attribute groups from atropim-catalog), instead of process wording such as "Freeze specifications".
  * Only messages still equal to the seeded text are changed; admin-edited messages are left alone.
- * Also adds the Reviewer requirement to Handed over → Post-launch review (npd-fields requires a
+ * Also adds the Reviewer requirement to Handed over → Post-launch review (atropim-catalog requires a
  * reviewer in that stage, so the transition has to ask for it).
  */
 class V1Dot1Dot19 extends Base

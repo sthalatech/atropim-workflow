@@ -12,7 +12,7 @@ use Workflow\Core\TransitionAction;
  * NPD Product Flow:
  *  - "Resume" from On hold back to the stage saved before the hold (the state machine already supported it;
  *    the button is only shown for the saved stage, via the resume-field condition added by seed()).
- *  - "Complete review" stamps who completed the review and when (npd-fields v2 fields).
+ *  - "Complete review" stamps who completed the review and when (NPD fields of atropim-catalog).
  *  - NPD attributes moved to the "NPD" attribute panel (shown in the NPD section): rule messages say
  *    "fill in the NPD section — Owner; NPD Identity: NPD Year" (section named once).
  */

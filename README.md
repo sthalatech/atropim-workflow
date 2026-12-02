@@ -46,7 +46,7 @@ It also seeds `onHold` and `dropped` paths from every active stage, each requiri
 - Post-launch review: actual sales/margin, returns, decision, reviewer.
 - On hold / Dropped: reason.
 
-Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in the NPD fields module. A product moved to On hold records its previous stage in `npdStageBeforeHold`; changing it back to that stage resumes the flow. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
+Category specifications, pre-launch testing records, documents and saved views remain separate phase-1 configuration as described in [atropim-catalog](https://github.com/sthalatech/atropim-catalog) (`docs/npd.md`), which defines the NPD fields. A product moved to On hold records its previous stage in `npdStageBeforeHold`; the **Resume** button (V1.1.20) moves it back to that stage. `On hold → Idea` and `Dropped → Idea` are also allowed to restart the NPD process. The seed is data and can be edited in the UI. Upgrade migration V1.1.3 replaces only the original seeded definition; user-created workflows are untouched.
 
 ## Design
 
@@ -59,4 +59,4 @@ Category specifications, pre-launch testing records, documents and saved views r
 
 GPL-3.0 © Sthala
 
-Migration V1.1.7 rebuilds the NPD Product Flow using the source-document gates. Tag v1.1.9 publishes that correction. Migration V1.1.11 seeds native transition buttons for that flow.
+Records with an empty stage are outside the workflow (opt-in). Missing-field errors name the form section and attribute group where each field is. Same-stage transitions (Complete review) run their `setFields` rules; values `$now` and `$user` stamp the time and the acting user (V1.1.20 records Review Completed On/By). Migration V1.1.7 rebuilds the NPD Product Flow using the source-document gates. Tag v1.1.9 publishes that correction. Migration V1.1.11 seeds native transition buttons for that flow.
