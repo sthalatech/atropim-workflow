@@ -59,9 +59,18 @@ final class StateMachineTest extends TestCase
         self::assertTrue(true);
     }
 
-    public function testCreationWithoutStageIsBlocked(): void
+    public function testRecordWithoutStageIsNotInWorkflow(): void
     {
         $values = [];
+        $this->machine($values, null)->apply([$this->definition([])]);
+        $values = ['stage' => ''];
+        $this->machine($values, '')->apply([$this->definition([])]);
+        self::assertTrue(true);
+    }
+
+    public function testEnteringWorkflowOutsideInitialStageIsBlocked(): void
+    {
+        $values = ['stage' => 'shortlisted'];
         $this->expectException(BadRequest::class);
         $this->machine($values, null)->apply([$this->definition([])]);
     }

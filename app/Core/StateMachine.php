@@ -25,6 +25,10 @@ final class StateMachine
             $from = $this->previous($field);
             $to = ($this->get)($field);
 
+            if (($from === null || $from === '') && ($to === null || $to === '')) {
+                continue; // record is not in this workflow (stage never set); nothing to enforce
+            }
+
             if ($from === null || $from === '') {
                 if ($to === $definition['initialStage']) {
                     continue;
